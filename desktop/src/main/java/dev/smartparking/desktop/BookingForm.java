@@ -18,7 +18,7 @@ final class BookingForm extends VBox {
     private final ZoneId zone = ZoneId.systemDefault();
     private final DatePicker startDate = new DatePicker(), endDate = new DatePicker();
     private final TextField startTime = new TextField(), endTime = new TextField();
-    private final Label selection = Ui.label("Επίλεξε θέση από την Αναζήτηση.", "summary-name");
+    private final Label selection = Ui.label("Choose a space from Search.", "summary-name");
     private final Label address = Ui.label("", "hint");
     private final Label arrival = Ui.label("", "value"), departure = Ui.label("", "value");
     private final Label message = Ui.label("", "error-text");
@@ -41,14 +41,14 @@ final class BookingForm extends VBox {
         setDateTime(endDate, endTime, nextHour.plusHours(1));
         var changeTime =
                 Ui.button(
-                        "Αλλαγή ώρας",
+                        "Change time",
                         "secondary",
                         "changeTime",
                         () -> {
                             startTime.requestFocus();
                             startTime.selectAll();
                         });
-        var other = Ui.button("Επιλογή άλλης θέσης", "secondary", "changeSpace", search);
+        var other = Ui.button("Choose another space", "secondary", "changeSpace", search);
         recovery = new FlowPane(6, 6, changeTime, other);
         alert = new VBox(8, message, recovery);
         alert.setId("bookingAlert");
@@ -56,7 +56,7 @@ final class BookingForm extends VBox {
         Ui.visible(alert, false);
         var submit =
                 Ui.button(
-                        "Προσωρινή δέσμευση",
+                        "Hold space",
                         "primary",
                         "submitBooking",
                         () -> {
@@ -65,14 +65,14 @@ final class BookingForm extends VBox {
                                     search.run();
                                     return;
                                 }
-                                var start = dateTime("άφιξης", startDate, startTime,
+                                var start = dateTime("arrival", startDate, startTime,
                                         prefilledHours == null ? null : prefilledHours.start());
                                 if (start == null) return;
-                                var end = dateTime("αναχώρησης", endDate, endTime,
+                                var end = dateTime("departure", endDate, endTime,
                                         prefilledHours == null ? null : prefilledHours.end());
                                 if (end == null) return;
                                 if (!end.isAfter(start)) {
-                                    error("Η αναχώρηση πρέπει να είναι μετά την άφιξη.", false);
+                                    error("Departure must be after arrival.", false);
                                     endTime.requestFocus();
                                     endTime.selectAll();
                                     return;
@@ -105,22 +105,22 @@ final class BookingForm extends VBox {
                         });
         var editor =
                 Ui.card(
-                        Ui.label("Ώρες στάθμευσης", "section-title"),
-                        row("Άφιξη", startDate, startTime),
-                        row("Αναχώρηση", endDate, endTime),
-                        Ui.label("Τοπική ώρα · " + zone.getId(), "hint"),
+                        Ui.label("Parking times", "section-title"),
+                        row("Arrival", startDate, startTime),
+                        row("Departure", endDate, endTime),
+                        Ui.label("Local time · " + zone.getId(), "hint"),
                         alert,
                         submit);
-        var change = Ui.button("Επιλογή θέσης", "secondary", "selectSpace", search);
+        var change = Ui.button("Choose space", "secondary", "selectSpace", search);
         var summary =
                 Ui.card(
-                        Ui.label("Σύνοψη κράτησης", "section-title"),
+                        Ui.label("Booking summary", "section-title"),
                         selection,
                         address,
                         new Separator(),
-                        Ui.label("Άφιξη", "field-label"),
+                        Ui.label("Arrival", "field-label"),
                         arrival,
-                        Ui.label("Αναχώρηση", "field-label"),
+                        Ui.label("Departure", "field-label"),
                         departure,
                         change);
         summary.getStyleClass().add("summary");
@@ -128,7 +128,7 @@ final class BookingForm extends VBox {
         GridPane.setValignment(summary, javafx.geometry.VPos.TOP);
         summary.setMaxHeight(USE_PREF_SIZE);
         selection.setGraphic(Icons.of(Icons.Symbol.PIN, 23));
-        getChildren().addAll(Ui.panorama(Ui.label("Φόρμα κράτησης", "page-title"), "section-banner"), columns);
+        getChildren().addAll(Ui.panorama(Ui.label("Booking form", "page-title"), "section-banner"), columns);
         for (var date : List.of(startDate, endDate))
             date.valueProperty().addListener(o -> update());
         for (var time : List.of(startTime, endTime)) time.textProperty().addListener(o -> update());
@@ -139,8 +139,8 @@ final class BookingForm extends VBox {
         date.setMaxWidth(Double.MAX_VALUE);
         date.setMinWidth(100);
         time.setPrefColumnCount(5);
-        time.setAccessibleText("Ώρα " + title);
-        date.setAccessibleText("Ημερομηνία " + title);
+        time.setAccessibleText("Time · " + title);
+        date.setAccessibleText("Date · " + title);
         var fields = new HBox(8, date, time);
         HBox.setHgrow(date, Priority.ALWAYS);
         var caption = Ui.label(title, "field-label");
@@ -175,19 +175,19 @@ final class BookingForm extends VBox {
             setDateTime(endDate, endTime, hours.end().atZoneSameInstant(zone).toLocalDateTime());
         }
         selection.setText(lot.name() + " · " + chosen.label());
-        address.setText(lot.address() + " · " + Ui.cityName(lot.city()));
+        address.setText(lot.address() + " · " + lot.city());
         Ui.visible(alert, false);
     }
 
     private OffsetDateTime dateTime(String field, DatePicker date, TextField time, OffsetDateTime prefilled) {
         if (date.getValue() == null)
-            throw new DateTimeException("Επιλέξτε ημερομηνία " + field + ".");
+            throw new DateTimeException("Choose a date for " + field + ".");
         LocalTime clock;
         try {
             clock = LocalTime.parse(time.getText().strip(), TIME);
         } catch (DateTimeException ex) {
             throw new DateTimeException(
-                    "Συμπληρώστε την ώρα " + field + " σε μορφή ΩΩ:ΛΛ, π.χ. 14:30.");
+                    "Enter the time for " + field + " in HH:mm format, e.g. 14:30.");
         }
         LocalDateTime local = date.getValue().atTime(clock);
         if (prefilled != null && local.equals(prefilled.atZoneSameInstant(zone).toLocalDateTime())) {
@@ -195,13 +195,13 @@ final class BookingForm extends VBox {
         }
         List<ZoneOffset> offsets = zone.getRules().getValidOffsets(local);
         if (offsets.isEmpty())
-            throw new DateTimeException("Η ώρα " + field + " παραλείπεται λόγω αλλαγής ώρας.");
+            throw new DateTimeException("The time " + field + " does not exist due to a clock change.");
         if (offsets.size() == 1) return local.atOffset(offsets.getFirst());
         var dialog = new ChoiceDialog<>(offsets.getFirst(), offsets);
         dialog.initOwner(getScene().getWindow());
-        dialog.setTitle("Αλλαγή ώρας");
+        dialog.setTitle("Change time");
         dialog.setHeaderText(
-                "Η ώρα " + field + " εμφανίζεται δύο φορές. Επιλέξτε τη διαφορά από UTC.");
+                "The time " + field + " occurs twice. Choose the UTC offset.");
         return dialog.showAndWait().map(local::atOffset).orElse(null);
     }
 

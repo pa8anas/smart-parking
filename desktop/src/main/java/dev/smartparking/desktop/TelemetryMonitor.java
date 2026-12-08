@@ -31,7 +31,7 @@ final class TelemetryMonitor {
         lastInput = null;
         selected = lot;
         tray.setReadings(List.of());
-        panel.clear(lot == null ? "Επίλεξε parking." : "Φόρτωση μετρήσεων…");
+        panel.clear(lot == null ? "Choose a parking lot." : "Loading readings…");
         if (lot != null) refresh();
     }
     private void refresh() {
@@ -42,7 +42,7 @@ final class TelemetryMonitor {
             if (error != null || data.parkingId() != id) {
                 tray.setReadings(List.of());
                 panel.updateCurrent(null);
-                clearForecast("Μη διαθέσιμη");
+                clearForecast("Unavailable");
             } else {
                 tray.setReadings(data.spaces());
                 panel.updateCurrent(data);
@@ -52,7 +52,7 @@ final class TelemetryMonitor {
         }, Platform::runLater);
         var history = api.hourly(id).handleAsync((data, error) -> {
             if (generation != request) return null;
-            if (error != null || data.parkingId() != id) panel.unavailable("Οι ωριαίες μετρήσεις είναι μη διαθέσιμες.");
+            if (error != null || data.parkingId() != id) panel.unavailable("Hourly readings are unavailable.");
             else panel.show(data);
             return null;
         }, Platform::runLater);
@@ -68,7 +68,7 @@ final class TelemetryMonitor {
     private void updateForecast(TelemetryApi.Current data) {
         var rate = data.fullCoverageRate();
         if (rate.isEmpty()) {
-            clearForecast("Χωρίς πλήρη κάλυψη");
+            clearForecast("Incomplete coverage");
             return;
         }
         var input = new TelemetryApi.ForecastInput(Instant.now().truncatedTo(ChronoUnit.MINUTES), rate.getAsDouble());
@@ -76,17 +76,17 @@ final class TelemetryMonitor {
         if (input.equals(lastInput) && lastSimulated == simulated) return;
         lastInput = input;
         lastSimulated = simulated;
-        panel.setForecast("Υπολογισμός…", "");
+        panel.setForecast("Calculating…", "");
         long request = ++forecastGeneration;
         api.forecast(input.timestamp(), input.occupancyRate()).whenCompleteAsync((result, error) -> {
             if (request != forecastGeneration) return;
             if (error != null || result.horizonMinutes() != 30 || !Double.isFinite(result.predictedRate())
                     || result.predictedRate() < 0 || result.predictedRate() > 1) {
                 lastInput = null;
-                panel.setForecast("Μη διαθέσιμη", "");
+                panel.setForecast("Unavailable", "");
             } else {
                 panel.setForecast(Math.round(100 * result.predictedRate()) + "%",
-                        "Πείραμα Birmingham" + (simulated ? " · προσομοίωση" : ""));
+                        "Birmingham experiment" + (simulated ? " · simulation" : ""));
             }
         }, Platform::runLater);
     }

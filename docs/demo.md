@@ -1,36 +1,36 @@
-# Οδηγός επίδειξης
+# Demo and testing guide
 
-Ξεκίνησε από τις [οδηγίες του README](../README.md#εκκίνηση). Τα παρακάτω παραδείγματα χρησιμοποιούν το Compose project `smart-parking-demo`.
+Follow the [quick start](../README.md#quick-start) first. These examples use the Compose project `smart-parking-demo`.
 
-## Δύο οδηγοί ζητούν την ίδια θέση
+## Two drivers request the same space
 
-1. Στο ίδιο PowerShell που εκκίνησε τα containers και πριν εκτελέσεις το `javafx:run`, τρέξε `Start-Process powershell.exe`. Η δεύτερη συνεδρία κληρονομεί τις διευθύνσεις των υπηρεσιών.
-2. Τρέξε `.\mvnw.cmd -pl desktop javafx:run` και στις δύο συνεδρίες. Δημιούργησε διαφορετικό δοκιμαστικό λογαριασμό σε κάθε παράθυρο.
-3. Στο πρώτο παράθυρο άνοιξε τη φόρμα για **Syntagma · A-01** σε μελλοντική ημερομηνία, π.χ. **10:00–11:15**.
-4. Από το δεύτερο παράθυρο ολοκλήρωσε την **Προσωρινή δέσμευση** για την ίδια θέση, ημερομηνία και ώρες.
-5. Υπέβαλε την ήδη ανοιχτή φόρμα στο πρώτο παράθυρο. Η εφαρμογή εξηγεί τη σύγκρουση και διατηρεί τις ώρες. Πάτησε **Επιλογή άλλης θέσης** και ολοκλήρωσε τη ροή με την **A-02**.
+1. In the PowerShell session that started the containers, run `Start-Process powershell.exe` before running `javafx:run`. The second session inherits the service addresses.
+2. Run `.\mvnw.cmd -pl desktop javafx:run` in both sessions. Create a different test account in each window.
+3. In the first window, open the booking form for **Syntagma · A-01** on a future date, for example **10:00–11:15**.
+4. In the second window, select **Hold space** for the same space, date, and times.
+5. Submit the first driver's open form. The application explains the conflict and keeps the selected times. Select **Choose another space** and complete the booking with **A-02**.
 
-## Συσκευή και ιστορικό πληρότητας
+## Occupancy simulator and history
 
-Με το JavaFX ανοιχτό, διάλεξε **Syntagma · A-01**. Από δεύτερο PowerShell στη ρίζα του έργου τρέξε:
+With the JavaFX client open, select **Syntagma · A-01**. From a second PowerShell session in the repository directory, run the simulator.
 
 ~~~powershell
 .\scripts\simulate-occupancy.ps1 -ProjectName smart-parking-demo -SeedHistory -DelaySeconds 12
 ~~~
 
-Ο προσομοιωτής στέλνει ιστορικό και αλλάζει την A-01 από **Ελεύθερη** σε **Κατειλημμένη**. Η εφαρμογή δείχνει την πηγή της μέτρησης και την κάλυψη των θέσεων. Αν δεν υπάρχει πρόσφατη μέτρηση η θέση έχει **Άγνωστη πληρότητα**. Η κράτηση για μελλοντικές ώρες ελέγχεται χωριστά από το Booking Service.
+The simulator sends sample history and changes A-01 from **Free** to **Occupied**. The application shows the reading source and how many spaces have readings. When recent data is unavailable, the space shows **Unknown**. Booking Service checks availability for the requested interval separately.
 
-Το [notebook](../ml/parking-forecast.ipynb) περιέχει τις παραδοχές, το πείραμα στο Parking Birmingham και την εξαγωγή του ONNX. Ο έλεγχος `.\scripts\test-forecast.ps1`, από τη συνεδρία εκκίνησης του demo, συγκρίνει την απάντηση του Forecast Service με τις τιμές αναφοράς του notebook.
+The [training notebook](../ml/parking-forecast.ipynb) documents the experiment with the Parking Birmingham dataset and the ONNX export. Run `.\scripts\test-forecast.ps1` in the original demo session to compare Forecast Service responses with the notebook reference cases.
 
-## Δοκιμές Maven
+## Maven tests
 
-Με ενεργό Docker Engine, τρέξε από τη ρίζα του έργου:
+With Docker Engine running, execute the tests from the repository directory.
 
 ~~~powershell
 $env:DOCKER_HOST = 'npipe:////./pipe/docker_engine'
 .\mvnw.cmd -B -ntp verify
 ~~~
 
-Το `verify` εκτελεί και δοκιμές Testcontainers με προσωρινή PostgreSQL και Mosquitto. Αν χρησιμοποιείς διαφορετικό Docker endpoint, όρισε το αντίστοιχο `DOCKER_HOST`.
+`verify` includes Testcontainers tests with temporary PostgreSQL and Mosquitto instances. If your Docker Engine uses a different endpoint, set `DOCKER_HOST` accordingly.
 
-Για τα συμβόλαια, τη δοκιμή ανάκτησης πληρωμής και τη ρύθμιση του MQTT με ταυτοποίηση, δες το [API](../API.md) και την [τεκμηρίωση ασφάλειας](../SECURITY.md).
+See the [API documentation](../API.md) and [security guide](../SECURITY.md) for message formats, payment recovery, and MQTT authentication.

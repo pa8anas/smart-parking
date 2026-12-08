@@ -42,12 +42,12 @@ final class SearchHours extends TitledPane {
         BookingForm.setDateTime(endDate, endTime, end.toLocalDateTime());
         value = new NearbyApi.Interval(start.toOffsetDateTime(), end.toOffsetDateTime());
         showInterval();
-        var actions = new HBox(8, Ui.button("Εφαρμογή ωρών", "primary", "applySearchHours", () -> {
+        var actions = new HBox(8, Ui.button("Apply times", "primary", "applySearchHours", () -> {
             try {
                 var from = parse(startDate, startTime);
                 var to = parse(endDate, endTime);
                 if (!to.isAfter(from)) {
-                    message.setText("Η αναχώρηση πρέπει να είναι μετά την άφιξη.");
+                    message.setText("Departure must be after arrival.");
                     return;
                 }
                 value = new NearbyApi.Interval(from, to);
@@ -59,7 +59,7 @@ final class SearchHours extends TitledPane {
                 message.setText(ex.getMessage());
             }
         }));
-        var rows = new FlowPane(10, 6, fields("Άφιξη", startDate, startTime), fields("Αναχώρηση", endDate, endTime));
+        var rows = new FlowPane(10, 6, fields("Arrival", startDate, startTime), fields("Departure", endDate, endTime));
         message.managedProperty().bind(message.textProperty().isNotEmpty());
         setContent(new VBox(6, rows, actions, message));
     }
@@ -67,28 +67,28 @@ final class SearchHours extends TitledPane {
     NearbyApi.Interval value() { return value; }
 
     private static VBox fields(String label, DatePicker date, TextField time) {
-        date.setAccessibleText("Ημερομηνία · " + label);
-        time.setAccessibleText("Ώρα · " + label);
+        date.setAccessibleText("Date · " + label);
+        time.setAccessibleText("Time · " + label);
         date.setPrefWidth(136);
         HBox.setHgrow(date, Priority.ALWAYS);
         return new VBox(3, Ui.label(label, "field-label"), new HBox(6, date, time));
     }
 
     private OffsetDateTime parse(DatePicker date, TextField time) {
-        if (date.getValue() == null) throw new DateTimeException("Συμπλήρωσε τις ημερομηνίες.");
+        if (date.getValue() == null) throw new DateTimeException("Enter both dates.");
         LocalTime clock;
         try {
             clock = LocalTime.parse(time.getText().strip(), TIME);
         } catch (DateTimeException ex) {
-            throw new DateTimeException("Συμπλήρωσε τις ώρες σε μορφή ΩΩ:ΛΛ, π.χ. 14:30.");
+            throw new DateTimeException("Enter times in HH:mm format, e.g. 14:30.");
         }
         var local = date.getValue().atTime(clock);
         var offsets = zone.getRules().getValidOffsets(local);
-        if (offsets.size() != 1) throw new DateTimeException("Επίλεξε άλλη ώρα λόγω αλλαγής της τοπικής ώρας.");
+        if (offsets.size() != 1) throw new DateTimeException("Choose a different time due to a local clock change.");
         return local.atOffset(offsets.getFirst());
     }
 
     private void showInterval() {
-        setText("Ώρες · " + Ui.bookingTime(value.start().toString()) + " – " + Ui.bookingTime(value.end().toString()));
+        setText("Times · " + Ui.bookingTime(value.start().toString()) + " – " + Ui.bookingTime(value.end().toString()));
     }
 }

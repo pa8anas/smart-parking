@@ -40,7 +40,7 @@ final class SearchView extends VBox {
     private final TextField query = new TextField();
     private final ListView<Lot> lots = new ListView<>();
     private final ListView<StreetZone> streets = new ListView<>();
-    private final Label catalogTitle = Ui.label("Χώροι στάθμευσης", "section-title");
+    private final Label catalogTitle = Ui.label("Parking lots", "section-title");
     private final Label status = Ui.label("", "hint");
     private final Label geoStatus = Ui.label("", "hint");
     private final Label geoMode = Ui.label("", "geo-mode");
@@ -49,8 +49,8 @@ final class SearchView extends VBox {
     private final StreetDetails streetDetails = new StreetDetails();
     private final OccupancyPanel occupancy = new OccupancyPanel();
     private final StackPane compactBody = new StackPane();
-    private final TitledPane analytics = new TitledPane("Πληρότητα ανά ώρα", compactBody);
-    private final VBox wideAnalytics = new VBox(3, Ui.label("Πληρότητα ανά ώρα", "section-title"));
+    private final TitledPane analytics = new TitledPane("Occupancy by hour", compactBody);
+    private final VBox wideAnalytics = new VBox(3, Ui.label("Occupancy by hour", "section-title"));
     private final TelemetryMonitor telemetry;
     private final GridPane workspace = new GridPane();
     private final VBox catalog;
@@ -61,7 +61,7 @@ final class SearchView extends VBox {
     private final Button useMyLocation, organizedFilter, streetFilter, catalogButton;
     private final FlowPane mapActions;
     private final ComboBox<String> mapCityChoice = new ComboBox<>(
-            FXCollections.observableArrayList("Αθήνα", "Θεσσαλονίκη"));
+            FXCollections.observableArrayList("Athens", "Thessaloniki"));
     private Boolean compactLayout;
     private long searchRequest, spacesRequest, locateRequest;
     private boolean streetMode;
@@ -75,26 +75,26 @@ final class SearchView extends VBox {
         this.api = api;
         this.nearby = nearby;
         this.location = location;
-        useMyLocation = Ui.button("Χρήση τοποθεσίας μου", "secondary", "useMyLocation", this::locate);
+        useMyLocation = Ui.button("Use my location", "secondary", "useMyLocation", this::locate);
         setId("searchPage");
         getStyleClass().add("search-page");
         setMinSize(0, 0);
 
         query.setId("query");
-        query.setPromptText("Όνομα, διεύθυνση ή πόλη");
-        query.setAccessibleText("Αναζήτηση με όνομα, διεύθυνση ή πόλη");
+        query.setPromptText("Name, address or city");
+        query.setAccessibleText("Search by name, address or city");
         query.setOnAction(e -> search());
         typing.setOnFinished(e -> search());
         query.textProperty().addListener(o -> typing.playFromStart());
         var submit = Ui.button("", "search-icon", "searchButton", this::search);
         submit.setGraphic(Icons.of(Icons.Symbol.SEARCH, 21));
-        submit.setAccessibleText("Αναζήτηση");
-        submit.setTooltip(new Tooltip("Αναζήτηση"));
+        submit.setAccessibleText("Search");
+        submit.setTooltip(new Tooltip("Search"));
         var bar = new HBox(6, submit, query);
         bar.setAlignment(Pos.CENTER_LEFT);
         bar.getStyleClass().add("query-bar");
         HBox.setHgrow(query, Priority.ALWAYS);
-        var heading = new VBox(12, Ui.label("Αναζήτηση parking", "page-title"), bar);
+        var heading = new VBox(12, Ui.label("Find parking", "page-title"), bar);
         heading.setAlignment(Pos.BOTTOM_LEFT);
         heading.getStyleClass().add("hero-content");
         var banner = Ui.panorama(heading, "search-banner");
@@ -116,16 +116,16 @@ final class SearchView extends VBox {
         mapFrame.setMinSize(0, 0);
 
         lots.setId("lotList");
-        lots.setAccessibleText("Χώροι στάθμευσης");
+        lots.setAccessibleText("Parking lots");
         lots.setCellFactory(list -> new ResultCell<>(list, Lot::name,
-                lot -> lot.address() + " · " + Ui.cityName(lot.city()), this::lotMetrics));
-        lots.setPlaceholder(Ui.label("Δεν βρέθηκαν parking.", "hint"));
+                lot -> lot.address() + " · " + lot.city(), this::lotMetrics));
+        lots.setPlaceholder(Ui.label("No parking lots found.", "hint"));
         streets.setId("streetList");
-        streets.setAccessibleText("Ζώνες στάθμευσης στον δρόμο");
+        streets.setAccessibleText("On-street parking zones");
         streets.setCellFactory(list -> new ResultCell<>(list, StreetZone::name,
-                zone -> zone.address() + " · " + Ui.cityName(zone.city()),
-                zone -> distance(zone.distanceMeters()) + " · " + (zone.permitted() ? "Εντός ωραρίου" : "Εκτός ωραρίου")));
-        streets.setPlaceholder(Ui.label("Δεν βρέθηκαν ζώνες δρόμου.", "hint"));
+                zone -> zone.address() + " · " + zone.city(),
+                zone -> distance(zone.distanceMeters()) + " · " + (zone.permitted() ? "Within hours" : "Outside hours")));
+        streets.setPlaceholder(Ui.label("No street zones found.", "hint"));
         for (var list : List.of(lots, streets)) {
             list.setMinSize(0, 0);
             list.setMaxWidth(Double.MAX_VALUE);
@@ -166,22 +166,22 @@ final class SearchView extends VBox {
         atlas.visibleProperty().bind(lots.orientationProperty().isEqualTo(Orientation.VERTICAL));
         atlas.managedProperty().bind(atlas.visibleProperty());
 
-        var pickDestination = Ui.button("Επιλογή προορισμού στον χάρτη", "secondary", "pickDestination",
+        var pickDestination = Ui.button("Pick a destination", "secondary", "pickDestination",
                 () -> {
                     cancelLocationRequest();
                     beginPicking(Pick.DESTINATION, "");
                 });
-        organizedFilter = Ui.button("Οργανωμένα parking", "geo-filter", "organizedFilter", () -> filter(false));
-        streetFilter = Ui.button("Στον δρόμο", "geo-filter", "streetFilter", () -> filter(true));
-        catalogButton = Ui.button("Όλος ο κατάλογος", "secondary", "catalogMode", this::reset);
+        organizedFilter = Ui.button("Parking lots", "geo-filter", "organizedFilter", () -> filter(false));
+        streetFilter = Ui.button("On-street", "geo-filter", "streetFilter", () -> filter(true));
+        catalogButton = Ui.button("All parking", "secondary", "catalogMode", this::reset);
         geoMode.setId("geoModeLabel");
         geoStatus.setId("geoStatus");
         mapCityChoice.setId("mapCityChoice");
-        mapCityChoice.setAccessibleText("Πόλη χάρτη");
+        mapCityChoice.setAccessibleText("Map city");
         mapCityChoice.getSelectionModel().selectFirst();
         mapCityChoice.setOnAction(e -> showMap());
-        var setCenter = Ui.button("Χρήση κέντρου χάρτη", "secondary", "useMapCenter", map::pickCenter);
-        var cancelPick = Ui.button("Ακύρωση επιλογής", "secondary", "cancelMapPick", () -> {
+        var setCenter = Ui.button("Use map center", "secondary", "useMapCenter", map::pickCenter);
+        var cancelPick = Ui.button("Cancel selection", "secondary", "cancelMapPick", () -> {
             stopPicking();
             geoStatus.setText("");
         });
@@ -326,14 +326,14 @@ final class SearchView extends VBox {
         stopPicking();
         long request = ++locateRequest;
         useMyLocation.setDisable(true);
-        geoStatus.setText("Αναζήτηση τοποθεσίας στα Windows…");
+        geoStatus.setText("Getting your Windows location…");
         location.locate().whenCompleteAsync((fix, error) -> {
             if (request != locateRequest || getScene() == null) return;
             useMyLocation.setDisable(false);
             if (error != null || fix == null || fix.status() != LocationProvider.Status.AVAILABLE || fix.point() == null) {
                 String reason = fix != null && fix.status() == LocationProvider.Status.DENIED
-                        ? "Η πρόσβαση στην τοποθεσία απορρίφθηκε."
-                        : "Τα Windows δεν επέστρεψαν τοποθεσία.";
+                        ? "Location access was denied."
+                        : "Windows could not find your location.";
                 beginPicking(Pick.ORIGIN, reason + " ");
                 return;
             }
@@ -347,8 +347,8 @@ final class SearchView extends VBox {
         mapCityChoice.getSelectionModel().select("Thessaloniki".equals(selectedCity) ? 1 : 0);
         picking = pick;
         geoStatus.setText(reason + (pick == Pick.ORIGIN
-                ? "Επίλεξε την αφετηρία σου στον χάρτη."
-                : "Επίλεξε τον προορισμό σου στον χάρτη."));
+                ? "Pick your starting point on the map."
+                : "Pick your destination on the map."));
         map.setPicking(point -> setPoint(pick, point));
         updateMode();
         showMap();
@@ -408,13 +408,13 @@ final class SearchView extends VBox {
         Ui.visible(catalogButton, nearbyMode() || streetMode || picking != null);
         Ui.visible(analytics, !streetMode);
         Ui.visible(wideAnalytics, !streetMode);
-        catalogTitle.setText(streetMode ? "Ζώνες στον δρόμο" : "Χώροι στάθμευσης");
-        query.setPromptText(nearbyMode() || streetMode ? "Φίλτρο αποτελεσμάτων" : "Όνομα, διεύθυνση ή πόλη");
+        catalogTitle.setText(streetMode ? "Street zones" : "Parking lots");
+        query.setPromptText(nearbyMode() || streetMode ? "Filter results" : "Name, address or city");
         organizedFilter.pseudoClassStateChanged(ACTIVE, !streetMode);
         streetFilter.pseudoClassStateChanged(ACTIVE, streetMode);
-        organizedFilter.setAccessibleHelp(streetMode ? "" : "Ενεργό φίλτρο");
-        streetFilter.setAccessibleHelp(streetMode ? "Ενεργό φίλτρο" : "");
-        geoMode.setText(destination != null ? "Parking κοντά στον προορισμό" : origin != null ? "Parking κοντά μου" : "");
+        organizedFilter.setAccessibleHelp(streetMode ? "" : "Active filter");
+        streetFilter.setAccessibleHelp(streetMode ? "Active filter" : "");
+        geoMode.setText(destination != null ? "Parking near destination" : origin != null ? "Parking near me" : "");
         arrange();
     }
 
@@ -459,7 +459,7 @@ final class SearchView extends VBox {
         long request = ++searchRequest;
         lots.getItems().clear();
         showMap();
-        status.setText("Αναζήτηση…");
+        status.setText("Searching…");
         api.search(query.getText().strip()).whenCompleteAsync((result, error) -> {
             if (request != searchRequest) return;
             status.setText(error == null ? "" : ParkingApi.errorMessage(error, false));
@@ -477,25 +477,25 @@ final class SearchView extends VBox {
         recommendations = List.of();
         zones = List.of();
         applyQuery();
-        geoStatus.setText("Αναζήτηση σε ακτίνα 3 χλμ.…");
+        geoStatus.setText("Searching within 3 km…");
         var interval = hours.value();
         if (streetMode) {
             nearby.streetZones(center(), interval).whenCompleteAsync((result, ex) -> {
                 if (request != searchRequest) return;
                 if (ex != null) {
-                    geoStatus.setText("Οι ζώνες δρόμου δεν είναι διαθέσιμες αυτή τη στιγμή.");
+                    geoStatus.setText("Street zones are temporarily unavailable.");
                     return;
                 }
                 zones = result;
-                geoStatus.setText(result.isEmpty() ? "Δεν βρέθηκαν ζώνες σε ακτίνα 3 χλμ."
-                        : "Δεδομένα επίδειξης · Απόσταση από το σημείο αναζήτησης.");
+                geoStatus.setText(result.isEmpty() ? "No street zones found within 3 km."
+                        : "Demo data · Distance from the search point.");
                 applyQuery();
             }, Platform::runLater);
         } else {
             nearby.recommendations(origin, destination, interval).whenCompleteAsync((result, ex) -> {
                 if (request != searchRequest) return;
                 if (ex != null) {
-                    geoStatus.setText("Η διαθεσιμότητα δεν φορτώθηκε. Δοκίμασε ξανά ή άνοιξε τον κατάλογο.");
+                    geoStatus.setText("Could not load availability. Try again or browse all parking.");
                     return;
                 }
                 recommendations = result.parkings();
@@ -511,12 +511,12 @@ final class SearchView extends VBox {
     }
 
     private String recommendationStatus(NearbyApi.Recommendations result) {
-        if (result.parkings().isEmpty()) return "Δεν βρέθηκαν parking σε ακτίνα 3 χλμ.";
+        if (result.parkings().isEmpty()) return "No parking lots found within 3 km.";
         if ("UNAVAILABLE".equals(result.routing()))
-            return "Η δρομολόγηση δεν είναι διαθέσιμη · Ταξινόμηση κατά απόσταση.";
-        if ("DRIVING_TIME".equals(result.ranking())) return "Ταξινόμηση κατά εκτιμώμενο χρόνο οδήγησης.";
-        return destination == null ? "Ταξινόμηση κατά απόσταση."
-                : "Ταξινόμηση κατά απόσταση από τον προορισμό.";
+            return "Routing unavailable · Sorted by distance.";
+        if ("DRIVING_TIME".equals(result.ranking())) return "Sorted by estimated driving time.";
+        return destination == null ? "Sorted by distance."
+                : "Sorted by distance from destination.";
     }
 
     private void applyQuery() {
@@ -534,7 +534,7 @@ final class SearchView extends VBox {
     }
 
     private static boolean matches(String term, Lot lot) {
-        return (lot.name() + " " + lot.address() + " " + lot.city() + " " + Ui.cityName(lot.city()))
+        return (lot.name() + " " + lot.address() + " " + lot.city() + " " + Ui.greekCityName(lot.city()))
                 .toLowerCase(Locale.ROOT).contains(term);
     }
 
@@ -542,15 +542,15 @@ final class SearchView extends VBox {
         var entry = recommendation(lot);
         if (entry == null) return "";
         long available = entry.spaces().stream().filter(NearbyApi.RecommendedSpace::available).count();
-        String travel = entry.drivingSeconds() == null ? "" : " · " + Math.max(1, Math.round(entry.drivingSeconds() / 60.0)) + " λεπτά";
-        return distance(entry.distanceMeters()) + travel + " · Για τις ώρες σου " + available + "/" + entry.spaces().size();
+        String travel = entry.drivingSeconds() == null ? "" : " · " + Math.max(1, Math.round(entry.drivingSeconds() / 60.0)) + " min";
+        return distance(entry.distanceMeters()) + travel + " · Available " + available + "/" + entry.spaces().size();
     }
 
     private static String distance(long meters) {
-        if (meters < 1000) return meters + " μ.";
-        var formatter = NumberFormat.getNumberInstance(Locale.forLanguageTag("el-GR"));
+        if (meters < 1000) return meters + " m";
+        var formatter = NumberFormat.getNumberInstance(Locale.ENGLISH);
         formatter.setMaximumFractionDigits(1);
-        return formatter.format(meters / 1000.0) + " χλμ.";
+        return formatter.format(meters / 1000.0) + " km";
     }
 
     private RecommendedLot recommendation(Lot lot) {
@@ -578,7 +578,7 @@ final class SearchView extends VBox {
             return;
         }
         telemetry.watch(getScene() == null ? null : lot);
-        status.setText("Ανάκτηση θέσεων…");
+        status.setText("Loading spaces…");
         api.spaces(lot.id()).whenCompleteAsync((result, error) -> {
             if (request != spacesRequest || streetMode || nearbyMode()) return;
             status.setText(error == null ? "" : ParkingApi.errorMessage(error, false));

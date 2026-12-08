@@ -1,51 +1,51 @@
-# Ασφάλεια του Smart Parking
+# Smart Parking security
 
-## Όρια εμπιστοσύνης
+## Trust boundaries
 
-| Σύνδεση | Τοπική επίδειξη | Τι προστατεύει τη σύνδεση ή τα δεδομένα |
+| Connection | Local demo | Controls and limitations |
 | --- | --- | --- |
-| JavaFX προς Auth, Parking, Booking, Occupancy, Forecast και Recommendation | HTTP/JSON. Το JavaFX κρατά το αδιαφανές bearer token στη μνήμη και το στέλνει ως `Authorization: Bearer …` όπου χρειάζεται. | Η εφαρμογή χρησιμοποιεί μόνο τις τοπικές θύρες της προεπιλεγμένης εκτέλεσης. Το Auth επαληθεύει κωδικούς με Argon2id. Ο κωδικός και το token παραμένουν ευαίσθητα δεδομένα κατά τη μεταφορά. |
-| Booking και Payment προς Auth | HTTP/JSON στο δίκτυο Compose. Το `GET /api/auth/introspect` ελέγχει το bearer token. | Το Auth ελέγχει λήξη και ανάκληση. Η προεπιλεγμένη διάρκεια είναι οκτώ ώρες. Οι συνεδρίες χάνονται σε επανεκκίνηση του Auth. |
-| Recommendation προς Booking. Booking προς Payment. Payment προς Booking | HTTP/JSON στο δίκτυο Compose. Προώθηση του bearer του χρήστη για ενέργειες που του ανήκουν. | Το Booking αντλεί την ταυτότητα από την απόκριση introspection και περιορίζει τα προσωπικά δεδομένα στον ιδιοκτήτη. Το Payment παίρνει τον ιδιοκτήτη, το ποσό και την κατάσταση από την επαληθευμένη κράτηση πριν γράψει μια νέα πληρωμή. |
-| Υπηρεσίες προς PostgreSQL | JDBC, χωριστή βάση και χρήστης για Auth, Booking, Payment και Occupancy. Οι ρυθμίσεις της επίδειξης δεν επιβάλλουν επαληθευμένο TLS. | Περιβαλλοντικές ρυθμίσεις από τοπικό `.env`, οριοθετημένα SQL queries και περιορισμοί Flyway. Οι κωδικοί βάσης είναι διαθέσιμοι σε διαχειριστές με πρόσβαση στο Docker. |
-| Αισθητήρας ή προσομοιωτής προς Mosquitto, Mosquitto προς Occupancy | MQTT με JSON και QoS 1. Η προεπιλεγμένη επίδειξη επιτρέπει ανώνυμη σύνδεση. Το προαιρετικό προφίλ χρησιμοποιεί MQTT με διαπιστευτήρια και ACL χωρίς δημοσίευση θύρας στον host. | Ο προσομοιωτής έχει δικαίωμα εγγραφής μόνο στα topics θέσεων 1, 2, 3 και 1001. Το Occupancy μπορεί να λαμβάνει τηλεμετρία μέσω του φίλτρου `smart-parking/v1/spaces/+/occupancy`. Ο έλεγχος υγείας γράφει μόνο στο `health/broker`. Η προστασία ACL ανάγνωσης εφαρμόζεται στην παράδοση του μηνύματος και μπορεί να συνυπάρχει με αποδεκτό SUBACK. |
-| Recommendation προς προαιρετικό OSRM | Ενεργοποιείται μέσω `OSRM_BASE_URL`. Ο χρόνος διαδρομής ζητείται από το OSRM με συντεταγμένες στο URL. | Η προεπιλογή είναι απενεργοποιημένη. Ο απομακρυσμένος OSRM και ο ενδιάμεσος proxy χρειάζονται εμπιστευμένη διαχείριση, HTTPS και πολιτική που αφαιρεί τις συντεταγμένες από τα logs. |
+| JavaFX to Auth, Parking, Booking, Occupancy, Forecast, and Recommendation | HTTP/JSON. JavaFX keeps the opaque bearer token in memory and sends it as `Authorization: Bearer …` when required. | The default setup publishes service ports on loopback. Auth verifies passwords using Argon2id. Passwords and tokens remain sensitive in transit. |
+| Booking and Payment to Auth | HTTP/JSON on the Compose network. `GET /api/auth/introspect` validates bearer tokens. | Auth checks expiry and revocation. Sessions last eight hours by default and are lost when Auth restarts. |
+| Recommendation to Booking, Booking to Payment, and Payment to Booking | HTTP/JSON on the Compose network. Services forward the user's bearer token for operations scoped to that user. | Booking gets the caller's identity from introspection and restricts personal data to its owner. Before recording a payment, Payment uses the verified booking to check the owner, amount, and status. |
+| Services to PostgreSQL | JDBC with a separate database and user for Auth, Booking, Payment, and Occupancy. The demo configuration does not require verified TLS. | Settings come from the local `.env`. Services use parameterized SQL and database constraints installed through Flyway. Administrators with Docker access can see database credentials. |
+| Sensor or simulator to Mosquitto, and Mosquitto to Occupancy | JSON over MQTT with QoS 1. The default demo allows anonymous connections. The optional profile authenticates clients, applies ACLs, and keeps the broker off host ports. | The simulator can publish only to the topics for spaces 1, 2, 3, and 1001. Occupancy subscribes to `smart-parking/v1/spaces/+/occupancy`. The health check can publish only to `health/broker`. Read ACLs apply during message delivery, so an accepted SUBACK alone does not establish read access. |
+| Recommendation to optional OSRM | Enabled through `OSRM_BASE_URL`. Route requests include coordinates in the URL. | OSRM is disabled by default. A remote instance and any intermediary proxy need trusted administration, HTTPS, and logging rules that omit coordinates. |
 
-Το `.env` και τα αρχεία κάτω από `target/` εξαιρούνται από τον έλεγχο εκδόσεων και το ZIP διανομής. Οι έλεγχοι απορρήτου συγκρίνουν συνθετικές τιμές με τα logs των δοκιμαστικών υπηρεσιών χωρίς να εμφανίζουν τις τιμές ή να αποθηκεύουν αντίγραφο των logs. Αποκρύψτε headers αυθεντικοποίησης, σώματα σύνδεσης, σώματα και URL γεωγραφικών ερωτημάτων, διαπιστευτήρια και καταγραφές μυστικών ακόμη και στις ρυθμίσεις του proxy.
+Git and the distribution archive exclude `.env` and `target/` output. Privacy tests check service logs for synthetic values without printing them or saving copies of the logs. Redact authentication headers, sign-in payloads, geographic query bodies and URLs, and credentials from application and proxy logs.
 
-## Προφίλ MQTT με ταυτοποίηση και ACL
+## Authenticated MQTT profile
 
-Χρησιμοποιήστε ξεχωριστό Compose project. Από τον φάκελο του έργου, με Docker σε λειτουργία και JDK 25, εκτελέστε
+Use a separate Compose project. With Docker and JDK 25 available, run these commands from the repository directory.
 
-```powershell
+~~~powershell
 .\scripts\init-local-env.ps1
 .\mvnw.cmd -B -ntp verify
 .\scripts\start-mqtt-secure.ps1 -ProjectName smart-parking-secure-demo
 .\scripts\simulate-mqtt-secure.ps1 -ProjectName smart-parking-secure-demo -SpaceId 1 -State OCCUPIED
 .\mvnw.cmd -pl desktop javafx:run
-```
+~~~
 
-Το script εκκίνησης δημιουργεί διαφορετικό τυχαίο κωδικό για τις ταυτότητες Occupancy, προσομοιωτή και ελέγχου υγείας. Οι κωδικοί δημιουργούνται κάτω από `target/mqtt-secure/<project>`. Το Mosquitto λαμβάνει αρχείο κατακερματισμένων κωδικών. Οι πελάτες λαμβάνουν μόνο το δικό τους μυστικό ως αρχείο. Το Occupancy φορτώνει το `mqtt.password` μέσω του Spring `configtree:`. Ο προσομοιωτής συνδέεται με προσωρινό container στο ιδιωτικό δίκτυο του project. Το overlay αφαιρεί τη δημοσίευση θύρας του broker. Πρόκειται για τοπικά αρχεία διαμόρφωσης και πρέπει να περιορίζεται η πρόσβαση στο workspace. Για νέα διαπιστευτήρια χρησιμοποιήστε διαφορετικό όνομα Compose project.
+The startup script generates separate random passwords for Occupancy, the simulator, and the health check under `target/mqtt-secure/<project>`. Mosquitto receives a hashed password file. Each client receives only its own secret as a file, and Occupancy reads `mqtt.password` through Spring's `configtree:` configuration. The simulator connects from a temporary container on the private Compose network. The override removes the broker's published port. Restrict access to the generated files and use a separate Compose project name to create a fresh set of credentials.
 
-Το προαιρετικό προφίλ κρατά τον ίδιο τύπο μηνύματος και το ίδιο API πληρότητας. Η εμφάνιση «Προσομοίωση» ελέγχεται από την πηγή του συμβάντος. Σε πραγματική εγκατάσταση ο συσχετισμός ταυτότητας συσκευής και πηγής χρειάζεται επιβολή από τη διαμόρφωση ή τη διαδρομή εισαγωγής. Το UUID επιτρέπει ανίχνευση διπλών μετρήσεων, ενώ η εμφανιζόμενη κατάσταση γίνεται άγνωστη όταν λείπει πρόσφατη μέτρηση.
+The profile uses the same event format and occupancy API. The simulation label follows the reported event source. In a real deployment, enforce the relationship between device identity and source at configuration or ingestion time. Event UUIDs support deduplication. The application shows occupancy as unknown when recent readings are unavailable.
 
-## Αμυντικοί έλεγχοι σε απομονωμένο project
+## Security checks in an isolated project
 
-Απαιτείται επίσης Python 3.11 ή νεότερη. Το εργαλείο δημιουργεί νέους δοκιμαστικούς λογαριασμούς και χωριστά μυστικά βάσεων στην περιοχή build. Χρησιμοποιεί μικρή διάρκεια συνεδρίας 30 δευτερολέπτων στο test project. Για δεύτερο ανεξάρτητο σύνολο προτιμήστε κατάληξη στο όνομα.
+These checks also require Python 3.11 or later. The script creates test accounts and separate database secrets under the build directory, and configures a 30-second test session. Choose a distinct project name for each independent run.
 
-```powershell
+~~~powershell
 py .\scripts\test-hci-security.py --project smart-parking-sec-qa
-```
+~~~
 
-Κρατήστε τα containers διαθέσιμα όσο επαληθεύετε τα αποτελέσματα και σταματήστε μόνο το συγκεκριμένο project όταν ολοκληρώσετε την επίδειξη.
+Keep the containers running while reviewing the results. Stop the test project when finished.
 
-## Απομακρυσμένη εγκατάσταση
+## Remote deployment
 
-Οι παρακάτω ρυθμίσεις χρειάζονται ξεχωριστή επαλήθευση πριν από δικτυακή χρήση.
+Validate these configurations separately before deploying outside the local demo.
 
-1. Τερματίστε HTTPS σε αντίστροφο proxy με έγκυρο πιστοποιητικό για το όνομα της υπηρεσίας. Δημοσιεύστε μόνο τις θύρες του proxy, περιορίστε τις εσωτερικές θύρες και ορίστε τα αντίστοιχα `*_SERVICE_URL` του JavaFX σε διευθύνσεις `https://`. Για συνδέσεις υπηρεσιών εκτός αξιόπιστου ιδιωτικού δικτύου ενεργοποιήστε TLS και σε εσωτερικά hops. Ελέγξτε πιστοποιητικό, όνομα host και αποτυχία με μη έμπιστο πιστοποιητικό. [TLS στο Spring Boot](https://docs.spring.io/spring-boot/reference/features/ssl.html)
-2. Για MQTT/TLS ορίστε ξεχωριστό `listener 8883`, `certfile`, `keyfile` και κατάλληλο `cafile` όταν απαιτείται έλεγχος πιστοποιητικού πελάτη. Αφαιρέστε τη δημόσια πρόσβαση σε plaintext MQTT, διατηρήστε `allow_anonymous false` και περιορίστε κάθε ταυτότητα συσκευής στο κατάλληλο topic. Στο Occupancy χρησιμοποιήστε `MQTT_BROKER_URL=ssl://<broker>:8883` και CA στον Java truststore. Ο προσομοιωτής ή η συσκευή χρειάζεται επίσης έλεγχο πιστοποιητικού και ονόματος του broker. Ελέγξτε χωριστά ότι ο έλεγχος TLS και οι περιορισμοί topic λειτουργούν. [Ρυθμίσεις TLS Mosquitto](https://mosquitto.org/man/mosquitto-conf-5.html)
-3. Για απομακρυσμένη PostgreSQL χρησιμοποιήστε διαχείριση μυστικών, πιστοποιητικά έμπιστης CA και `sslmode=verify-full` στη σύνδεση JDBC. Περιορίστε τις θύρες των βάσεων στο δίκτυο εφαρμογής. [TLS στο PostgreSQL JDBC](https://jdbc.postgresql.org/documentation/ssl/)
-4. Μια υπηρεσία με περισσότερα στιγμιότυπα Auth χρειάζεται κοινό αποθετήριο συνεδριών ή άλλη τεκμηριωμένη στρατηγική ταυτότητας. Για πραγματικές πληρωμές χρειάζονται εξωτερικός πάροχος, επαληθευμένες ειδοποιήσεις, χειρισμός επιστροφών και διαχωρισμός δοκιμαστικών από πραγματικές συναλλαγές.
+1. Terminate HTTPS at a reverse proxy with a certificate for the service hostname. Expose the proxy ports, restrict internal ports, and set the JavaFX `*_SERVICE_URL` values to use `https://`. Use TLS for service connections that leave a trusted private network. Verify certificate validation, hostname checks, and failure with an untrusted certificate. [Spring Boot TLS](https://docs.spring.io/spring-boot/reference/features/ssl.html)
+2. Configure a separate MQTT/TLS `listener 8883` with `certfile`, `keyfile`, and `cafile` if client certificates are required. Restrict access to plaintext MQTT, retain `allow_anonymous false`, and restrict each device to its own topics. Configure Occupancy with `MQTT_BROKER_URL=ssl://<broker>:8883` and add the CA to its Java trust store. The device or simulator also needs certificate and hostname validation. Verify TLS and topic restrictions. [Mosquitto TLS settings](https://mosquitto.org/man/mosquitto-conf-5.html)
+3. For remote PostgreSQL, use managed secrets, certificates from a trusted CA, and `sslmode=verify-full` for JDBC. Limit access to database ports to the application network. [PostgreSQL JDBC TLS](https://jdbc.postgresql.org/documentation/ssl/)
+4. Multiple Auth instances need a shared session store or another documented identity strategy. Real payments require an external provider, verified notifications, refund handling, and separate test and live transactions.
 
-Ο έλεγχος της εργασίας αφορά το τοπικό προφίλ, με HTTP στις υπηρεσίες και MQTT με ταυτοποίηση/ACL στο ιδιωτικό δίκτυο. Η εγκατάσταση HTTPS, MQTT/TLS ή TLS στη βάση παραμένει προς επαλήθευση.
+The project has been tested with HTTP services and authenticated MQTT with ACLs on the private demo network. HTTPS, MQTT/TLS, and database TLS deployment require separate verification.

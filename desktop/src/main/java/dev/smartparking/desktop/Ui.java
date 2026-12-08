@@ -101,7 +101,7 @@ final class Ui {
         return banner;
     }
 
-    static String cityName(String city) {
+    static String greekCityName(String city) {
         return switch (city) {
             case "Athens" -> "Αθήνα";
             case "Thessaloniki" -> "Θεσσαλονίκη";

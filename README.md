@@ -1,27 +1,27 @@
 # Smart Parking
 
-Εφαρμογή JavaFX για αναζήτηση και κράτηση θέσης στάθμευσης. Ο οδηγός επιλέγει προορισμό και ώρες, βλέπει τις διαθέσιμες θέσεις στον χάρτη και ολοκληρώνει τη ροή με δοκιμαστική πληρωμή.
+A JavaFX application for finding and booking parking. Pick a destination and a time window, choose a space on the map, and complete the booking with a simulated payment.
 
 **Java 25 · JavaFX · Spring Boot · PostgreSQL · MQTT · ONNX**
 
-![Αναζήτηση θέσης κοντά στο Σύνταγμα με χάρτη, επιλογή θέσης και ώρες κράτησης](screenshots/geo-search/01-destination.png)
+![Search results near Syntagma with a map, parking spaces, and a time window](screenshots/geo-search/01-destination.png)
 
-[Εκκίνηση](#εκκίνηση) · [Δοκιμή κράτησης](#δοκιμή-κράτησης) · [Αρχιτεκτονική](#αρχιτεκτονική) · [API](API.md) · [Ασφάλεια](SECURITY.md)
+[Quick start](#quick-start) · [Booking demo](#booking-demo) · [Architecture](#architecture) · [API](API.md) · [Security](SECURITY.md)
 
-## Τι μπορείς να δοκιμάσεις
+## Features
 
-- **Αναζήτηση στον χάρτη.** Βρες parking κοντά σε προορισμό ή στην τοποθεσία σου. Το υπόβαθρο χάρτη για Αθήνα και Θεσσαλονίκη περιλαμβάνεται στην εφαρμογή.
-- **Κράτηση για συγκεκριμένες ώρες.** Η προσωρινή δέσμευση προστατεύει τη θέση κατά το checkout. Αν τη δεσμεύσει άλλος οδηγός, η φόρμα διατηρεί τις ώρες και προσφέρει επιλογή άλλης θέσης.
-- **Ενημέρωση πληρότητας.** Το MQTT μεταφέρει συμβάντα κατάληψης θέσης. Η εφαρμογή δείχνει την τελευταία μέτρηση χωριστά από τη διαθεσιμότητα για κράτηση. Με πλήρη πρόσφατη κάλυψη μπορεί να εμφανίσει πειραματική πρόβλεψη 30 λεπτών.
-- **Στάθμευση στον δρόμο.** Οι ενδεικτικές ζώνες δείχνουν αν το ωράριο επιτρέπει στάθμευση κατά την επιλεγμένη άφιξη.
+- **Map-based search.** Find parking near a destination or your location. The application includes offline maps of central Athens and Thessaloniki.
+- **Timed bookings.** A temporary hold reserves a space during checkout. If another driver books it first, the form keeps your selected times and lets you choose another space.
+- **Occupancy updates.** MQTT carries sensor events. The application shows the latest sensor reading alongside booking availability. With complete recent coverage, it can also display an experimental 30-minute forecast.
+- **On-street parking.** Demo zones show whether parking hours cover your planned arrival.
 
-Η εφαρμογή προορίζεται για τοπική επίδειξη. Η πληρωμή των **2,00 €** προσομοιώνεται και οι ζώνες δρόμου χρησιμοποιούν ενδεικτικούς κανόνες.
+This project runs locally for demonstration. The **€2.00** payment is simulated, and the on-street rules use example data.
 
-## Εκκίνηση
+## Quick start
 
-Χρειάζεσαι Windows PowerShell, **JDK 25** στο `PATH` και ενεργό Docker Engine με **Compose V2 2.24.4+**. Ο Maven Wrapper κατεβάζει το Maven και τις εξαρτήσεις στην πρώτη εκκίνηση.
+You need Windows PowerShell, **JDK 25** on your `PATH`, and a running Docker Engine with **Compose V2 2.24.4+**. The Maven Wrapper downloads Maven and dependencies on the first run.
 
-Άνοιξε PowerShell στον φάκελο του έργου και εκτέλεσε τις εντολές στην ίδια συνεδρία. Το script εκκίνησης επιλέγει ελεύθερες τοπικές θύρες και περνά τις διευθύνσεις των υπηρεσιών στο JavaFX.
+Open PowerShell in the repository directory. Run these commands in the same session so the JavaFX client can use the local service addresses exported by the startup script.
 
 ~~~powershell
 java -version
@@ -33,30 +33,30 @@ docker --context default info --format '{{.ServerVersion}}'
 .\mvnw.cmd -pl desktop javafx:run
 ~~~
 
-Το `init-local-env.ps1` δημιουργεί τοπικά τυχαίους κωδικούς για τις τέσσερις βάσεις. Η εκτέλεση του demo χρησιμοποιεί το `compose.demo.yaml` μαζί με το βασικό Compose.
+`init-local-env.ps1` generates local credentials for the four databases. The demo combines `compose.yaml` with `compose.demo.yaml` and assigns available local ports.
 
-Για να σταματήσεις το demo, κλείσε το JavaFX και τρέξε την παρακάτω εντολή. Τα δεδομένα του demo διατηρούνται στους τόμους του Compose.
+To stop the demo, close the JavaFX client and run the command below. Compose keeps the demo data in its volumes.
 
 ~~~powershell
 docker --context default compose -p smart-parking-demo -f compose.yaml -f compose.demo.yaml stop
 ~~~
 
-## Δοκιμή κράτησης
+## Booking demo
 
-1. Δημιούργησε έναν δοκιμαστικό λογαριασμό στο JavaFX.
-2. Όρισε μελλοντική ημερομηνία και ώρες στην **Αναζήτηση**. Επίλεξε προορισμό κοντά στο Σύνταγμα, το parking **Syntagma** και τη θέση **A-01**.
-3. Πάτησε **Συνέχεια στην κράτηση** → **Προσωρινή δέσμευση** → **Συνέχεια στην πληρωμή** → **Επιτυχής πληρωμή**.
-4. Έλεγξε την επιβεβαίωση στις **Κρατήσεις μου**.
+1. Create a test account in the JavaFX application.
+2. In **Search**, choose a future date and time window. Pick a destination near Syntagma, then select the **Syntagma** lot and space **A-01**.
+3. Select **Continue to booking**, **Hold space**, **Continue to payment**, and **Simulate success**.
+4. Check the confirmation in **My bookings**.
 
-| Σύγκρουση κράτησης | Επιβεβαίωση |
+| Booking conflict | Confirmation |
 | --- | --- |
-| ![Η φόρμα διατηρεί τις ώρες και προσφέρει αλλαγή ώρας ή θέσης](screenshots/geo-search/04-conflict.png) | ![Επιβεβαιωμένη κράτηση με θέση και χρονικό διάστημα](screenshots/geo-search/03-confirmed.png) |
+| ![The booking form keeps the times and offers a different time or space](screenshots/geo-search/04-conflict.png) | ![A confirmed booking with the space and time window](screenshots/geo-search/03-confirmed.png) |
 
-[Οδηγός για σύγκρουση δύο χρηστών, πληρότητα MQTT και δοκιμές](docs/demo.md)
+[Run the two-driver scenario, simulate MQTT occupancy, and run tests](docs/demo.md)
 
-## Αρχιτεκτονική
+## Architecture
 
-Το `desktop` είναι ο πελάτης JavaFX. Το Docker Compose εκκινεί επτά υπηρεσίες Spring Boot, τέσσερις βάσεις PostgreSQL και τον broker Mosquitto. Το Flyway εφαρμόζει τις μεταναστεύσεις στις υπηρεσίες που χρειάζονται βάση.
+The `desktop` module is the JavaFX client. Docker Compose starts seven Spring Boot services, four PostgreSQL databases, and the Mosquitto broker. Flyway applies the database migrations.
 
 ~~~mermaid
 flowchart LR
@@ -82,21 +82,21 @@ flowchart LR
     Occupancy --> OccupancyDB[("Occupancy DB")]
 ~~~
 
-| Module | Ευθύνη |
+| Module | Responsibility |
 | --- | --- |
-| `auth-service` | Εγγραφή, σύνδεση και συνεδρίες οδηγών |
-| `parking-service` | Κατάλογος χώρων, θέσεων και ενδεικτικών ζωνών δρόμου |
-| `backend` | Booking Service με προσωρινή δέσμευση, έλεγχο επικαλύψεων και ιστορικό κρατήσεων |
-| `payment-service` | Καταγραφή αποτελέσματος δοκιμαστικής πληρωμής |
-| `occupancy-service` | Λήψη συμβάντων MQTT, τρέχουσα κατάσταση, ιστορικό και εξαγωγή CSV |
-| `forecast-service` | Πρόβλεψη πληρότητας με μοντέλο ONNX |
-| `recommendation-service` | Αναζήτηση με βάση σημείο, ώρες και διαθεσιμότητα |
-| `desktop` | Χάρτης, φόρμα κράτησης, checkout και κρατήσεις οδηγού |
+| `auth-service` | Account registration, sign-in, and driver sessions |
+| `parking-service` | Catalog of lots, spaces, and demo on-street zones |
+| `backend` | Booking holds, conflict checks, and booking history |
+| `payment-service` | Records simulated payment outcomes |
+| `occupancy-service` | Ingests MQTT events and serves current readings, history, and CSV exports |
+| `forecast-service` | Predicts occupancy with an ONNX model |
+| `recommendation-service` | Searches by location, time window, and availability |
+| `desktop` | Map, booking form, checkout, and driver bookings |
 
-## Τεκμηρίωση
+## Documentation
 
-- [Οδηγός επίδειξης και δοκιμών](docs/demo.md)
-- [Συμβόλαια HTTP, συμβάντα MQTT και παραδείγματα](API.md)
-- [Όρια εμπιστοσύνης και προφίλ MQTT με ταυτοποίηση](SECURITY.md)
-- [Notebook εκπαίδευσης του μοντέλου](ml/parking-forecast.ipynb)
-- [Προέλευση και άδεια δεδομένων χαρτών](desktop/src/main/resources/dev/smartparking/desktop/maps/LICENSE.md)
+- [Demo and testing guide](docs/demo.md)
+- [HTTP contracts, MQTT events, and examples](API.md)
+- [Trust boundaries and authenticated MQTT profile](SECURITY.md)
+- [Forecast training notebook](ml/parking-forecast.ipynb)
+- [Map data sources and license](desktop/src/main/resources/dev/smartparking/desktop/maps/LICENSE.md)

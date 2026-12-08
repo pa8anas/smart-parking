@@ -1,6 +1,6 @@
-# Πανόραμα πόλης
+# City panorama
 
-Το [city-dusk.png](src/main/resources/dev/smartparking/desktop/city-dusk.png) δημιουργήθηκε με το ενσωματωμένο ImageGen. Το JavaFX χρησιμοποιεί το ίδιο αρχείο στη Σύνδεση και στις κεφαλίδες των υπόλοιπων οθονών. Η εφαρμογή σχεδιάζει τη διαβάθμιση, τους τίτλους και τα κουμπιά.
+The [city-dusk.png](src/main/resources/dev/smartparking/desktop/city-dusk.png) image was generated with ImageGen. JavaFX uses it on the sign-in screen and in the page headers. The application draws the gradient, titles, and buttons.
 
 ## Prompt
 

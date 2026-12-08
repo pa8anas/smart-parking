@@ -36,12 +36,12 @@ final class ParkingApi {
 
         String statusLabel() {
             return switch (status == null ? "" : status) {
-                case "PENDING_PAYMENT" -> "Αναμονή πληρωμής";
-                case "CONFIRMED" -> "Επιβεβαιωμένη";
-                case "REJECTED" -> "Απορρίφθηκε";
-                case "CANCELLED" -> "Ακυρώθηκε";
-                case "EXPIRED" -> "Έληξε";
-                default -> "Άγνωστη κατάσταση";
+                case "PENDING_PAYMENT" -> "Awaiting payment";
+                case "CONFIRMED" -> "Confirmed";
+                case "REJECTED" -> "Declined";
+                case "CANCELLED" -> "Canceled";
+                case "EXPIRED" -> "Expired";
+                default -> "Unknown status";
             };
         }
     }
@@ -160,21 +160,21 @@ final class ParkingApi {
         if (error instanceof ServiceError service) {
             return switch (service.status) {
                 case 409 ->
-                        "Η θέση είναι ήδη κρατημένη για μέρος ή όλο το διάστημα. Αλλάξτε ώρα ή"
-                            + " θέση.";
-                case 404 -> "Ο χώρος ή η θέση δεν βρέθηκε. Ανανεώστε την αναζήτηση.";
-                case 503 -> "Ο κατάλογος θέσεων δεν είναι διαθέσιμος. Δοκιμάστε ξανά σε λίγο.";
-                case 400 -> "Ελέγξτε τα στοιχεία. " + service.getMessage();
-                default -> "Η υπηρεσία επέστρεψε σφάλμα HTTP " + service.status + ".";
+                        "This space is already booked for some or all of your selected time. Change the time or"
+                            + " choose another space.";
+                case 404 -> "The lot or space could not be found. Refresh your search.";
+                case 503 -> "The parking catalog is unavailable. Try again in a moment.";
+                case 400 -> "Check your details. " + service.getMessage();
+                default -> "The service returned HTTP error " + service.status + ".";
             };
         }
         if (error instanceof JacksonException) {
-            return "Η υπηρεσία επέστρεψε μη αναγνώσιμα δεδομένα.";
+            return "The service returned unreadable data.";
         }
         return submitting
-                ? "Δεν επιβεβαιώθηκε η κράτηση. Ελέγξτε πρώτα την καρτέλα «Οι κρατήσεις μου»."
-                : "Δεν ήταν δυνατή η επικοινωνία με την υπηρεσία. Ελέγξτε τη σύνδεση και δοκιμάστε"
-                      + " ξανά.";
+                ? "Could not confirm the booking. Check My bookings first."
+                : "Could not reach the service. Check your connection and try"
+                      + " again.";
     }
 
     static boolean isConflict(Throwable ex) {

@@ -49,11 +49,11 @@ public final class SmartParkingApplication extends Application {
         session = null; sessionGeneration++; routes.clear(); root.setLeft(null);
         authStatus = Ui.label(status, "hint"); authStatus.setId("authStatus");
         authStatus.managedProperty().bind(authStatus.textProperty().isNotEmpty());
-        var login = Ui.button("Σύνδεση", "primary", "login", () -> showAuth(false, ""));
-        var register = Ui.button("Δημιουργία λογαριασμού", "secondary", "register", () -> showAuth(true, ""));
+        var login = Ui.button("Sign in", "primary", "login", () -> showAuth(false, ""));
+        var register = Ui.button("Create account", "secondary", "register", () -> showAuth(true, ""));
         login.setMaxWidth(Double.MAX_VALUE); register.setMaxWidth(Double.MAX_VALUE);
-        var body = new VBox(13, Ui.mark(), Ui.label("Καλώς ήρθες στο Smart Parking", "page-title"),
-                Ui.label("Βρες διαθέσιμες θέσεις, κλείσε εύκολα και διαχειρίσου τις κρατήσεις σου.", "lead"),
+        var body = new VBox(13, Ui.mark(), Ui.label("Welcome to Smart Parking", "page-title"),
+                Ui.label("Find available spaces and manage your bookings.", "lead"),
                 authStatus, login, register);
         body.getStyleClass().add("login-body");
         var box = new VBox(body); box.getStyleClass().add("login-card"); box.setMaxSize(440, Region.USE_PREF_SIZE);
@@ -66,22 +66,22 @@ public final class SmartParkingApplication extends Application {
         this.registration = registration;
         authStatus = Ui.label(status, "hint"); authStatus.setId("authStatus");
         authStatus.managedProperty().bind(authStatus.textProperty().isNotEmpty());
-        nameField = new TextField(); nameField.setPromptText("Ονοματεπώνυμο");
+        nameField = new TextField(); nameField.setPromptText("Full name");
         emailField = new TextField(); emailField.setPromptText("email@example.com");
-        passwordField = new PasswordField(); passwordField.setPromptText("Κωδικός πρόσβασης");
-        confirmationField = new PasswordField(); confirmationField.setPromptText("Επιβεβαίωση κωδικού");
+        passwordField = new PasswordField(); passwordField.setPromptText("Password");
+        confirmationField = new PasswordField(); confirmationField.setPromptText("Confirm password");
         nameField.setId("authName");
         emailField.setId("authEmail");
         passwordField.setId("authPassword");
         confirmationField.setId("authConfirmation");
-        var form = new VBox(10, Ui.label(registration ? "Δημιουργία λογαριασμού" : "Σύνδεση", "page-title"));
-        if (registration) form.getChildren().add(Ui.field("Ονοματεπώνυμο", nameField));
-        form.getChildren().addAll(Ui.field("Email", emailField), Ui.field("Κωδικός πρόσβασης", passwordField));
-        if (registration) form.getChildren().add(Ui.field("Επιβεβαίωση κωδικού", confirmationField));
-        var submit = Ui.button(registration ? "Δημιουργία λογαριασμού" : "Σύνδεση", "primary", "submitAuth", this::submitAuth);
+        var form = new VBox(10, Ui.label(registration ? "Create account" : "Sign in", "page-title"));
+        if (registration) form.getChildren().add(Ui.field("Full name", nameField));
+        form.getChildren().addAll(Ui.field("Email", emailField), Ui.field("Password", passwordField));
+        if (registration) form.getChildren().add(Ui.field("Confirm password", confirmationField));
+        var submit = Ui.button(registration ? "Create account" : "Sign in", "primary", "submitAuth", this::submitAuth);
         submit.setMaxWidth(Double.MAX_VALUE);
         submit.setDefaultButton(true);
-        var back = Ui.button("Πίσω", "secondary", "back", () -> showWelcome("")); back.setMaxWidth(Double.MAX_VALUE);
+        var back = Ui.button("Back", "secondary", "back", () -> showWelcome("")); back.setMaxWidth(Double.MAX_VALUE);
         form.getChildren().addAll(authStatus, submit, back); form.getStyleClass().add("login-body");
         var box = new VBox(form); box.getStyleClass().add("login-card"); box.setMaxSize(440, Region.USE_PREF_SIZE);
         var content = new StackPane(box); content.setAlignment(Pos.CENTER_LEFT); content.getStyleClass().add("login-layout");
@@ -96,7 +96,7 @@ public final class SmartParkingApplication extends Application {
         var validation = validateAuth();
         if (validation != null) { authStatus.setText(validation); return; }
         root.setDisable(true);
-        authStatus.setText(registration ? "Δημιουργείται ο λογαριασμός…" : "Γίνεται σύνδεση…");
+        authStatus.setText(registration ? "Creating your account…" : "Signing in…");
         long generation = sessionGeneration;
         var operation = registration ? auth.register(nameField.getText().strip(), emailField.getText().strip(), passwordField.getText(), confirmationField.getText())
                 : auth.login(emailField.getText().strip(), passwordField.getText());
@@ -116,17 +116,17 @@ public final class SmartParkingApplication extends Application {
             openSession(identity.name());
             long remaining = java.time.Duration.between(java.time.Instant.now(), identity.expiresAt()).toMillis();
             sessionExpiry.setDuration(javafx.util.Duration.millis(Math.max(1, remaining)));
-            sessionExpiry.setOnFinished(e -> showWelcome("Η συνεδρία έληξε. Συνδέσου ξανά."));
+            sessionExpiry.setOnFinished(e -> showWelcome("Your session expired. Sign in again."));
             sessionExpiry.playFromStart();
         }, Platform::runLater);
     }
 
     private String validateAuth() {
-        if (registration && nameField.getText().strip().length() < 2) return "Συμπλήρωσε το ονοματεπώνυμό σου.";
-        if (!emailField.getText().strip().matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) return "Συμπλήρωσε έγκυρο email.";
-        if (passwordField.getText().isEmpty()) return "Συμπλήρωσε τον κωδικό πρόσβασης.";
-        if (registration && passwordField.getText().length() < 8) return "Ο κωδικός πρέπει να έχει τουλάχιστον 8 χαρακτήρες.";
-        if (registration && !passwordField.getText().equals(confirmationField.getText())) return "Οι κωδικοί πρόσβασης δεν ταιριάζουν.";
+        if (registration && nameField.getText().strip().length() < 2) return "Enter your full name.";
+        if (!emailField.getText().strip().matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) return "Enter a valid email address.";
+        if (passwordField.getText().isEmpty()) return "Enter your password.";
+        if (registration && passwordField.getText().length() < 8) return "Your password must be at least 8 characters long.";
+        if (registration && !passwordField.getText().equals(confirmationField.getText())) return "The passwords do not match.";
         return null;
     }
 
@@ -144,7 +144,7 @@ public final class SmartParkingApplication extends Application {
                 showWelcome("");
             } else {
                 root.setDisable(false);
-                status.setText("Η αποσύνδεση απέτυχε. Δοκίμασε ξανά.");
+                status.setText("Could not sign out. Try again.");
             }
         }, Platform::runLater);
     }
@@ -158,7 +158,7 @@ public final class SmartParkingApplication extends Application {
         var user = Ui.label(name, "profile-name"); user.setId("profileName"); user.setGraphic(Icons.of(Icons.Symbol.USER, 18));
         var logoutStatus = Ui.label("", "hint");
         logoutStatus.managedProperty().bind(logoutStatus.textProperty().isNotEmpty());
-        var signOut = Ui.button("Αποσύνδεση", "rail-action", "logout", () -> logout(logoutStatus));
+        var signOut = Ui.button("Sign out", "rail-action", "logout", () -> logout(logoutStatus));
         signOut.setGraphic(Icons.of(Icons.Symbol.LOGOUT, 18));
         var sidebar = new VBox(8); sidebar.getStyleClass().add("rail"); sidebar.setId("sidebar");
         sidebar.prefWidthProperty().bind(javafx.beans.binding.Bindings.when(root.widthProperty().lessThan(930)).then(150).otherwise(196));
@@ -171,7 +171,7 @@ public final class SmartParkingApplication extends Application {
             if (index == 2) ((MyBookings) pages.get(2)).refresh();
         };
         Runnable expired = () -> Platform.runLater(() -> {
-            if (generation == sessionGeneration) showWelcome("Η συνεδρία έληξε. Συνδέσου ξανά.");
+            if (generation == sessionGeneration) showWelcome("Your session expired. Sign in again.");
         });
         var api = ParkingApi.fromEnvironment(session::token, expired);
         var nearby = NearbyApi.fromEnvironment(session::token, expired);
@@ -187,7 +187,7 @@ public final class SmartParkingApplication extends Application {
                 return;
             }
             pages.set(1, new CheckoutView(api, booking, title, sidebar::setDisable, finish));
-            routes.get(1).setText("Πληρωμή");
+            routes.get(1).setText("Payment");
             routes.get(1).setDisable(false);
             navigate.accept(1);
         };
@@ -199,17 +199,20 @@ public final class SmartParkingApplication extends Application {
         var search = new SearchView(api, nearby, location, (lot, space, hours) -> {
             form.choose(lot, space, hours);
             pages.set(1, form);
-            routes.get(1).setText("Φόρμα κράτησης");
+            routes.get(1).setText("Booking form");
             routes.get(1).setDisable(false);
             navigate.accept(1);
         });
         pages.addAll(List.of(search, form, history));
-        String[] labels = {"Αναζήτηση", "Φόρμα κράτησης", "Οι κρατήσεις μου"};
+        String[] labels = {"Search", "Booking form", "My bookings"};
         for (int i = 0; i < labels.length; i++) { int index = i; var button = Ui.button(labels[i], "nav", "nav" + i, () -> navigate.accept(index)); button.setGraphic(Icons.of(switch (index) { case 0 -> Icons.Symbol.SEARCH; case 1 -> Icons.Symbol.FORM; default -> Icons.Symbol.BOOKINGS; }, 20)); button.setMaxWidth(Double.MAX_VALUE); button.setWrapText(true); button.setAlignment(Pos.CENTER_LEFT); routes.add(button); }
         routes.get(1).setDisable(true); routes.get(1).visibleProperty().bind(routes.get(1).disableProperty().not()); routes.get(1).managedProperty().bind(routes.get(1).visibleProperty());
         sidebar.getChildren().add(brand); VBox.setMargin(brand, new Insets(4, 0, 31, 0)); sidebar.getChildren().addAll(routes); sidebar.getChildren().addAll(spacer, new Separator(), user, logoutStatus, signOut);
         root.setLeft(sidebar); root.setCenter(viewport); navigate.accept(0); search.search();
     }
 
-    public static void main(String[] args) { launch(args); }
+    public static void main(String[] args) {
+        Locale.setDefault(Locale.ENGLISH);
+        launch(args);
+    }
 }

@@ -50,15 +50,15 @@ final class AuthClient {
         while (error instanceof CompletionException && error.getCause() != null) error = error.getCause();
         if (error instanceof AuthError auth) {
             return switch (auth.status) {
-                case 400 -> registration ? "Η εγγραφή δεν ολοκληρώθηκε. Έλεγξε τα στοιχεία σου."
-                        : "Η σύνδεση απέτυχε. Έλεγξε το email και τον κωδικό σου ή δοκίμασε ξανά αργότερα.";
-                case 401 -> "Το email ή ο κωδικός πρόσβασης δεν είναι σωστά.";
-                case 409 -> "Υπάρχει ήδη λογαριασμός με αυτό το email.";
-                case 429 -> "Πολλές προσπάθειες. Περιμένετε λίγο και δοκιμάστε ξανά.";
-                default -> "Η υπηρεσία σύνδεσης δεν είναι διαθέσιμη. Δοκιμάστε ξανά.";
+                case 400 -> registration ? "Registration failed. Check your details."
+                        : "Sign-in failed. Check your email and password or try again later.";
+                case 401 -> "The email or password is incorrect.";
+                case 409 -> "An account already uses this email.";
+                case 429 -> "Too many attempts. Wait a moment and try again.";
+                default -> "The sign-in service is unavailable. Try again.";
             };
         }
-        return "Δεν ήταν δυνατή η επικοινωνία με την υπηρεσία σύνδεσης.";
+        return "Could not reach the sign-in service.";
     }
 
     private CompletableFuture<Session> authenticate(String operation, Object payload) {

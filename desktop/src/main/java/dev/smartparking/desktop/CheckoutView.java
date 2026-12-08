@@ -15,6 +15,7 @@ import java.text.NumberFormat;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.util.Currency;
 import java.util.Locale;
 import java.util.function.Consumer;
 
@@ -40,26 +41,27 @@ final class CheckoutView extends VBox {
         this.done = done;
         getStyleClass().add("page");
 
-        var heading = Ui.label("Σύνοψη δέσμευσης", "page-title");
+        var heading = Ui.label("Hold summary", "page-title");
         var place = Ui.label(title, "summary-name");
         place.setGraphic(Icons.of(Icons.Symbol.PIN, 23));
-        var summary = Ui.card(Ui.label("Προσωρινή δέσμευση", "section-title"), place,
-                Ui.bookingStatus(hold), new Separator(), Ui.detail("Άφιξη", Ui.bookingTime(hold.startAt())),
-                Ui.detail("Αναχώρηση", Ui.bookingTime(hold.endAt())), Ui.label("Αρ. κράτησης  #" + hold.id(), "hint"));
+        var summary = Ui.card(Ui.label("Hold space", "section-title"), place,
+                Ui.bookingStatus(hold), new Separator(), Ui.detail("Arrival", Ui.bookingTime(hold.startAt())),
+                Ui.detail("Departure", Ui.bookingTime(hold.endAt())), Ui.label("Booking #" + hold.id(), "hint"));
         summary.getStyleClass().add("summary");
-        var caption = Ui.label("Ποσό κράτησης", "section-title");
-        var euros = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("el-GR"));
+        var caption = Ui.label("Booking total", "section-title");
+        var euros = NumberFormat.getCurrencyInstance(Locale.UK);
+        euros.setCurrency(Currency.getInstance("EUR"));
         var amount = Ui.label(euros.format(BigDecimal.valueOf(hold.amountCents(), 2)), "payment-total");
         amount.setId("checkoutAmount");
-        var deadline = Ui.label("Η δέσμευση λήγει στις " + Ui.deadline(hold.expiresAt()) + ".", "hint");
-        var cancel = Ui.button("Ακύρωση δέσμευσης", "secondary", "cancelHold", () -> execute(Action.CANCEL));
-        var pay = Ui.button("Επιτυχής πληρωμή", "primary", "paySuccess", () -> execute(Action.PAY));
-        var decline = Ui.button("Απόρριψη πληρωμής", "secondary", "payDecline", () -> execute(Action.DECLINE));
-        var proceed = Ui.button("Συνέχεια στην πληρωμή", "primary", "continuePayment", () -> {
+        var deadline = Ui.label("Hold expires at " + Ui.deadline(hold.expiresAt()) + ".", "hint");
+        var cancel = Ui.button("Cancel hold", "secondary", "cancelHold", () -> execute(Action.CANCEL));
+        var pay = Ui.button("Simulate success", "primary", "paySuccess", () -> execute(Action.PAY));
+        var decline = Ui.button("Simulate decline", "secondary", "payDecline", () -> execute(Action.DECLINE));
+        var proceed = Ui.button("Continue to payment", "primary", "continuePayment", () -> {
             setId("paymentPanel");
-            heading.setText("Δοκιμαστική πληρωμή");
-            caption.setText("Ποσό δοκιμαστικής πληρωμής");
-            actions.getChildren().setAll(Ui.label("Επίλεξε το αποτέλεσμα της προσομοίωσης. Δεν γίνεται πραγματική χρέωση.", "hint"),
+            heading.setText("Test payment");
+            caption.setText("Test payment amount");
+            actions.getChildren().setAll(Ui.label("Choose a simulated payment outcome. No money changes hands.", "hint"),
                     pay, decline, cancel);
             Platform.runLater(pay::requestFocus);
         });
@@ -71,7 +73,7 @@ final class CheckoutView extends VBox {
         actions.getChildren().addAll(proceed, cancel);
         feedback.setId("checkoutFeedback");
         feedback.managedProperty().bind(feedback.textProperty().isNotEmpty());
-        retry = Ui.button("Επανάληψη", "primary", "retryCheckout", () -> execute(failedAction));
+        retry = Ui.button("Retry", "primary", "retryCheckout", () -> execute(failedAction));
         Ui.visible(retry, false);
         var payment = Ui.card(caption, amount, deadline, new Separator(), actions, feedback, retry);
         payment.setMaxHeight(USE_PREF_SIZE);
@@ -99,7 +101,7 @@ final class CheckoutView extends VBox {
         busy.accept(true);
         actions.setDisable(true);
         retry.setDisable(true);
-        feedback.setText(action == Action.REFRESH ? "Έλεγχος δέσμευσης…" : "Καταχώριση αποτελέσματος…");
+        feedback.setText(action == Action.REFRESH ? "Checking hold…" : "Saving result…");
         var request = switch (action) {
             case REFRESH -> api.booking(hold.id());
             case PAY -> api.pay(hold.id(), PaymentOutcome.SUCCEEDED);
@@ -116,7 +118,7 @@ final class CheckoutView extends VBox {
                     return;
                 }
                 failedAction = action;
-                feedback.setText("Δεν επιβεβαιώθηκε η κατάσταση της δέσμευσης. Πάτησε «Επανάληψη» για την ίδια κράτηση.");
+                feedback.setText("Could not confirm the hold status. Select Retry for the same booking.");
                 retry.setDisable(false);
                 Ui.visible(retry, true);
                 retry.requestFocus();

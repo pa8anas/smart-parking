@@ -118,7 +118,7 @@ class ParkingApiTest {
             var draft =
                     new ParkingApi.CreateBooking(2, "2030-01-01T08:00:00Z", "2030-01-01T09:00:00Z");
             var error = assertThrows(CompletionException.class, () -> api.create(draft).join());
-            assertTrue(ParkingApi.errorMessage(error, true).contains("ήδη κρατημένη"));
+            assertTrue(ParkingApi.errorMessage(error, true).contains("already booked"));
         } finally {
             server.stop(0);
         }
@@ -164,7 +164,7 @@ class ParkingApiTest {
     void displaysOnlyTheBackendState() {
         for (var status : new String[] {"PENDING_PAYMENT", "CONFIRMED", "REJECTED", "CANCELLED", "EXPIRED", "OTHER", null}) {
             var booking = new ParkingApi.Booking(8, 2, null, null, status, null, 200);
-            assertEquals("CONFIRMED".equals(status), "Επιβεβαιωμένη".equals(booking.statusLabel()));
+            assertEquals("CONFIRMED".equals(status), "Confirmed".equals(booking.statusLabel()));
             assertEquals("PENDING_PAYMENT".equals(status), booking.pending());
             assertEquals("REJECTED".equals(status) || "CANCELLED".equals(status) || "EXPIRED".equals(status), booking.released());
         }

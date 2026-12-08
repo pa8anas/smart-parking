@@ -27,8 +27,8 @@ final class OccupancyPanel extends GridPane {
     private final Label model = Ui.label("", "analytics-model");
     private final HourPlot chart = new HourPlot();
     private final VBox chartDetails = new VBox(2, chart, reading);
-    private final VBox metrics = new VBox(4, metric("Τελευταία μέτρηση", latest), metric("Κάλυψη", coverage),
-            metric("Πρόβλεψη 30′", forecast), source, model);
+    private final VBox metrics = new VBox(4, metric("Latest reading", latest), metric("Coverage", coverage),
+            metric("30-min forecast", forecast), source, model);
     private List<TelemetryApi.Bucket> buckets = List.of();
     private int totalSpaces, inspected = -1;
 
@@ -53,7 +53,7 @@ final class OccupancyPanel extends GridPane {
             optional.visibleProperty().bind(optional.managedProperty());
         }
         setCompact(false);
-        clear("Επίλεξε parking.");
+        clear("Choose a parking lot.");
     }
 
     void setCompact(boolean compact) {
@@ -94,7 +94,7 @@ final class OccupancyPanel extends GridPane {
 
     void updateCurrent(TelemetryApi.Current current) {
         if (current == null) {
-            latest.setText("Μη διαθέσιμη");
+            latest.setText("Unavailable");
             coverage.setText("—");
             source.setText("");
             return;
@@ -103,16 +103,16 @@ final class OccupancyPanel extends GridPane {
                 .filter(reading -> reading.known() && reading.measuredAt() != null)
                 .toList();
         var newest = recent.stream().max(Comparator.comparing(TelemetryApi.Reading::measuredAt));
-        latest.setText(newest.map(reading -> MEASUREMENT.format(reading.measuredAt())).orElse("Καμία πρόσφατη"));
-        coverage.setText(recent.size() + "/" + current.totalSpaces() + " θέσεις");
+        latest.setText(newest.map(reading -> MEASUREMENT.format(reading.measuredAt())).orElse("None recently"));
+        coverage.setText(recent.size() + "/" + current.totalSpaces() + " spaces");
         long simulated = recent.stream().filter(TelemetryApi.Reading::simulated).count();
         if (recent.isEmpty()) source.setText("");
-        else if (simulated == recent.size()) source.setText("Πηγή · Προσομοίωση");
+        else if (simulated == recent.size()) source.setText("Source · Simulation");
         else {
             var sensors = recent.stream().filter(reading -> !reading.simulated())
                     .map(TelemetryApi.Reading::source).filter(name -> name != null && !name.isBlank()).distinct().toList();
-            String real = sensors.size() == 1 ? sensors.getFirst() : "Αισθητήρες";
-            source.setText("Πηγή · " + real + (simulated > 0 ? " και προσομοίωση" : ""));
+            String real = sensors.size() == 1 ? sensors.getFirst() : "Sensors";
+            source.setText("Source · " + real + (simulated > 0 ? " and simulation" : ""));
         }
     }
 
@@ -140,19 +140,19 @@ final class OccupancyPanel extends GridPane {
         if (!buckets.isEmpty()) {
             var current = buckets.get(index >= 0 ? Math.min(index, buckets.size()-1) : buckets.size()-1);
             var rate = current.rate();
-            String value = rate.isPresent() ? Math.round(100 * rate.getAsDouble()) + "%" : "Χωρίς μετρήσεις";
-            String info = "Ώρα " + HOUR.format(current.bucketStart()) + " · " + value;
+            String value = rate.isPresent() ? Math.round(100 * rate.getAsDouble()) + "%" : "No readings";
+            String info = "Time · " + HOUR.format(current.bucketStart()) + " · " + value;
             if (rate.isPresent()) {
-                info += " · " + current.observedSpaces() + "/" + totalSpaces + " θέσεις";
+                info += " · " + current.observedSpaces() + "/" + totalSpaces + " spaces";
                 if (current.simulatedSpaces() > 0)
                     info += current.simulatedSpaces() == current.observedSpaces()
-                            ? " · Προσομοίωση" : " · Μερική προσομοίωση";
+                            ? " · Simulated" : " · Partly simulated";
             }
             reading.setText(info);
         } else {
-            reading.setText("Χωρίς ωριαίες μετρήσεις");
+            reading.setText("No hourly readings");
         }
-        chart.setAccessibleText("Πληρότητα ανά ώρα. " + reading.getText() + ". " + source.getText());
+        chart.setAccessibleText("Occupancy by hour. " + reading.getText() + ". " + source.getText());
         chart.redraw();
     }
 
@@ -167,7 +167,7 @@ final class OccupancyPanel extends GridPane {
             setPrefHeight(84);
             setMaxHeight(90);
             setAccessibleRole(AccessibleRole.NODE);
-            setAccessibleHelp("Χρησιμοποίησε τα βέλη για να διαβάσεις τις μετρήσεις ανά ώρα.");
+            setAccessibleHelp("Use the arrow keys to review hourly readings.");
             setFocusTraversable(true);
             canvas.setManaged(false);
             getChildren().add(canvas);

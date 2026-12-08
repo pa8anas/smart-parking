@@ -35,10 +35,10 @@ final class MyBookings extends VBox {
         });
         setId("historyPage");
         getStyleClass().add("page");
-        var title = Ui.label("Οι κρατήσεις μου", "page-title");
+        var title = Ui.label("My bookings", "page-title");
         var spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        var refresh = Ui.button("Ανανέωση", "secondary", "refreshBookings", this::refresh);
+        var refresh = Ui.button("Refresh", "secondary", "refreshBookings", this::refresh);
         var header = new HBox(12, title, spacer, refresh);
         header.setAlignment(Pos.CENTER_LEFT);
         feedback.setId("historyStatus");
@@ -51,7 +51,7 @@ final class MyBookings extends VBox {
         expiry.stop();
         long request = ++generation;
         results.getChildren().clear();
-        feedback.setText("Ανάκτηση κρατήσεων…");
+        feedback.setText("Loading bookings…");
         api.bookings()
                 .whenCompleteAsync(
                         (rows, error) -> {
@@ -66,10 +66,10 @@ final class MyBookings extends VBox {
                                         .setAll(
                                                 Ui.card(
                                                         Ui.label(
-                                                                "Δεν έχεις κρατήσεις",
+                                                                "No bookings yet",
                                                                 "section-title"),
                                                         Ui.button(
-                                                                "Αναζήτηση parking",
+                                                                "Find parking",
                                                                 "primary",
                                                                 "emptySearch",
                                                                 search)));
@@ -81,9 +81,9 @@ final class MyBookings extends VBox {
                                                 feedback.setText(
                                                         unavailable == null
                                                                 ? ""
-                                                                : "Ο κατάλογος δεν είναι"
-                                                                      + " διαθέσιμος. Εμφανίζεται ο"
-                                                                      + " κωδικός θέσης.");
+                                                                : "The parking catalog is"
+                                                                      + " unavailable. Showing the"
+                                                                      + " space ID.");
                                                 for (var row : rows)
                                                     results.getChildren()
                                                             .add(
@@ -134,7 +134,7 @@ final class MyBookings extends VBox {
     }
 
     private VBox card(Booking b, Map<Long, String> titles) {
-        var title = titles.getOrDefault(b.spaceId(), "Θέση #" + b.spaceId());
+        var title = titles.getOrDefault(b.spaceId(), "Space #" + b.spaceId());
         var name = Ui.label(title, "summary-name");
         name.setGraphic(Icons.of(Icons.Symbol.PIN, 22));
         var status = Ui.bookingStatus(b);
@@ -144,14 +144,14 @@ final class MyBookings extends VBox {
                 new FlowPane(
                         28,
                         10,
-                        Ui.detail("Άφιξη", Ui.bookingTime(b.startAt())),
-                        Ui.detail("Αναχώρηση", Ui.bookingTime(b.endAt())));
-        var card = Ui.card(headline, new Separator(), dates, Ui.label("Αρ. κράτησης  #" + b.id(), "hint"));
+                        Ui.detail("Arrival", Ui.bookingTime(b.startAt())),
+                        Ui.detail("Departure", Ui.bookingTime(b.endAt())));
+        var card = Ui.card(headline, new Separator(), dates, Ui.label("Booking #" + b.id(), "hint"));
         if (b.pending()) {
-            card.getChildren().addAll(Ui.label("Η δέσμευση λήγει στις " + Ui.deadline(b.expiresAt()) + ".", "hint"),
-                    Ui.button("Συνέχεια στην πληρωμή", "primary", "resumeHold" + b.id(), () -> openHold.accept(b, title)));
+            card.getChildren().addAll(Ui.label("Hold expires at " + Ui.deadline(b.expiresAt()) + ".", "hint"),
+                    Ui.button("Continue to payment", "primary", "resumeHold" + b.id(), () -> openHold.accept(b, title)));
         } else if (b.released()) {
-            card.getChildren().add(Ui.button("Νέα αναζήτηση", "secondary", "newSearch" + b.id(), search));
+            card.getChildren().add(Ui.button("New search", "secondary", "newSearch" + b.id(), search));
         }
         card.setUserData(b);
         return card;

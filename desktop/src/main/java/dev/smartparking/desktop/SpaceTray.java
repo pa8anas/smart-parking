@@ -15,7 +15,7 @@ import java.util.function.BiConsumer;
 final class SpaceTray extends GridPane {
     private final ToggleGroup group = new ToggleGroup();
     private final FlowPane bays = new FlowPane(1, 3);
-    private final Label selection = Ui.label("Επιλογή parking", "tray-selection");
+    private final Label selection = Ui.label("Choose a lot", "tray-selection");
     private static final DateTimeFormatter MEASURED_AT =
             DateTimeFormatter.ofPattern("dd/MM · HH:mm:ss").withZone(ZoneId.systemDefault());
     private final Label state = Ui.label("", "space-state");
@@ -43,7 +43,7 @@ final class SpaceTray extends GridPane {
         bays.setAlignment(Pos.CENTER);
         bays.setMinWidth(0);
         bays.setPrefWrapLength(200);
-        next = Ui.button("Συνέχεια στην κράτηση", "primary", "continueBooking", () -> {
+        next = Ui.button("Continue to booking", "primary", "continueBooking", () -> {
             if (lot != null && group.getSelectedToggle() != null) {
                 onChoose.accept(lot, (Space) group.getSelectedToggle().getUserData());
             }
@@ -99,7 +99,7 @@ final class SpaceTray extends GridPane {
         readings = List.of();
         group.getToggles().clear();
         bays.getChildren().clear();
-        selection.setText(lot == null ? "Επιλογή parking" : lot.name());
+        selection.setText(lot == null ? "Choose a lot" : lot.name());
         updateReading();
     }
 
@@ -115,19 +115,19 @@ final class SpaceTray extends GridPane {
                 .filter(item -> item.spaceId() == space.id()).findFirst().orElse(null);
         String value = row == null ? "UNKNOWN" : row.state();
         availability.setText(space == null ? "" : availabilityChecked
-                ? "Διαθέσιμη για τις ώρες κράτησης" : "Έλεγχος ωρών στη φόρμα");
-        state.setText(space == null ? "" : "Τελευταία μέτρηση αισθητήρα · " + switch (value) {
-            case "FREE" -> "Ελεύθερη";
-            case "OCCUPIED" -> "Κατειλημμένη";
-            default -> "Άγνωστη";
+                ? "Available for your times" : "Check times in booking form");
+        state.setText(space == null ? "" : "Latest sensor reading · " + switch (value) {
+            case "FREE" -> "Free";
+            case "OCCUPIED" -> "Occupied";
+            default -> "Unknown";
         });
         state.pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("free"), "FREE".equals(value));
         state.pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("occupied"), "OCCUPIED".equals(value));
         String last = row == null || row.measuredAt() == null ? "" : MEASURED_AT.format(row.measuredAt());
-        if (row != null && row.simulated()) last += " · Προσομοίωση";
+        if (row != null && row.simulated()) last += " · Simulated";
         measured.setText(space == null ? "" : last);
-        String explanation = row == null || row.measuredAt() == null ? "Χωρίς μέτρηση" :
-                "Τελευταία μέτρηση " + row.measuredAt() + " · " + (row.simulated() ? "Προσομοίωση" : row.source());
+        String explanation = row == null || row.measuredAt() == null ? "No reading" :
+                "Latest reading " + row.measuredAt() + " · " + (row.simulated() ? "Simulation" : row.source());
         measured.setAccessibleText(explanation);
         measured.setTooltip(new Tooltip(explanation));
     }
@@ -138,13 +138,13 @@ final class SpaceTray extends GridPane {
 
     void setSpaces(List<Space> result, Set<Long> available) {
         availabilityChecked = available != null;
-        if (result.isEmpty()) bays.getChildren().add(Ui.label("Χωρίς θέσεις", "hint"));
+        if (result.isEmpty()) bays.getChildren().add(Ui.label("No spaces", "hint"));
         for (var space : result) {
             var button = new RadioButton(space.label());
             boolean blocked = available != null && !available.contains(space.id());
             button.setId("space" + space.id());
-            button.setAccessibleText("Θέση " + space.label() + (available == null ? "" : blocked
-                    ? ", μη διαθέσιμη για τις ώρες κράτησης" : ", διαθέσιμη για τις ώρες κράτησης"));
+            button.setAccessibleText("Space " + space.label() + (available == null ? "" : blocked
+                    ? ", unavailable for your times" : ", available for your times"));
             button.setDisable(blocked);
             button.setAlignment(Pos.CENTER);
             button.getStyleClass().add("bay");

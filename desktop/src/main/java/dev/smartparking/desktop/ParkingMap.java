@@ -84,9 +84,9 @@ final class ParkingMap extends StackPane {
         var zoomIn = Ui.button("+", "map-tool", "zoomIn", () -> zoom(1.35));
         var zoomOut = Ui.button("−", "map-tool", "zoomOut", () -> zoom(1 / 1.35));
         var reset = Ui.button("◎", "map-tool", "mapReset", this::fit);
-        zoomIn.setAccessibleText("Μεγέθυνση χάρτη");
-        zoomOut.setAccessibleText("Σμίκρυνση χάρτη");
-        reset.setAccessibleText("Κεντράρισμα χάρτη");
+        zoomIn.setAccessibleText("Zoom in");
+        zoomOut.setAccessibleText("Zoom out");
+        reset.setAccessibleText("Center map");
         tools.setPrefRows(3);
         tools.setPrefColumns(3);
         tools.getChildren().setAll(zoomIn, zoomOut, reset);
@@ -184,7 +184,7 @@ final class ParkingMap extends StackPane {
         reference = point;
         selected = focus;
         pins.getChildren().clear();
-        city.setText(Ui.cityName(focus.city()));
+        city.setText(focus.city());
         for (var candidate : lots) {
             if (!candidate.city().equals(focus.city())) continue;
             boolean street = !zones.isEmpty();
@@ -198,7 +198,7 @@ final class ParkingMap extends StackPane {
                                 if (pickPoint == null) select.accept(candidate);
                                 else pickPoint.accept(new NearbyApi.Point(candidate.latitude(), candidate.longitude()));
                             });
-            pin.setAccessibleText((street ? "Επιλογή ζώνης " : "Επιλογή parking ") + candidate.name());
+            pin.setAccessibleText((street ? "Select zone " : "Select parking lot ") + candidate.name());
             pin.setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
             if (active) {
                 pin.getStyleClass().add("selected-pin");
@@ -228,7 +228,7 @@ final class ParkingMap extends StackPane {
             centerY = y(focus);
         }
         var key = focus.city().toLowerCase(Locale.ROOT);
-        message(drawing == null ? "Φόρτωση χάρτη…" : "");
+        message(drawing == null ? "Loading map…" : "");
         drawings.computeIfAbsent(key, cityKey -> CompletableFuture.supplyAsync(() -> load(cityKey)))
                 .whenCompleteAsync(
                         (data, error) -> {
@@ -238,8 +238,8 @@ final class ParkingMap extends StackPane {
                             message(
                                     error == null
                                             ? ""
-                                            : "Ο χάρτης δεν είναι διαθέσιμος. Επίλεξε parking από"
-                                                  + " τη λίστα.");
+                                            : "The map is unavailable. Choose a lot from"
+                                                  + " the list.");
                             draw();
                             if (newMap && data != null && canvas.getWidth() > 0 && canvas.getHeight() > 0) {
                                 preview.set(canvas.snapshot(null, null));

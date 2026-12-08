@@ -31,22 +31,22 @@ final class StreetCatalog {
                 List<Nearby.Point> geometry, Schedule schedule, List<String> restrictions, List<Spot> spaces) {}
 
     private static final List<Zone> ZONES = List.of(
-            new Zone(101, "Σύνταγμα", "Φιλελλήνων", "Athens", new Nearby.Point(37.97368, 23.73333),
+            new Zone(101, "Syntagma", "Filellinon", "Athens", new Nearby.Point(37.97368, 23.73333),
                     List.of(new Nearby.Point(37.97404, 23.73324), new Nearby.Point(37.97368, 23.73333),
                             new Nearby.Point(37.97339, 23.73342)),
-                    ATHENS_HOURS, List.of("Μέγιστη παραμονή 2 ώρες", "ΙΧ επιβατικά"),
-                    List.of(new Spot(1001, "Σ-01", new Nearby.Point(37.97381, 23.73330)),
-                            new Spot(1002, "Σ-02", new Nearby.Point(37.97363, 23.73335)))),
-            new Zone(102, "Μοναστηράκι", "Αθηνάς", "Athens", new Nearby.Point(37.97798, 23.72572),
+                    ATHENS_HOURS, List.of("Maximum stay: 2 hours", "Passenger cars only"),
+                    List.of(new Spot(1001, "S-01", new Nearby.Point(37.97381, 23.73330)),
+                            new Spot(1002, "S-02", new Nearby.Point(37.97363, 23.73335)))),
+            new Zone(102, "Monastiraki", "Athinas", "Athens", new Nearby.Point(37.97798, 23.72572),
                     List.of(new Nearby.Point(37.97774, 23.72569), new Nearby.Point(37.97822, 23.72576)),
-                    ATHENS_HOURS, List.of("Μέγιστη παραμονή 1 ώρα", "ΙΧ επιβατικά"),
-                    List.of(new Spot(1003, "Μ-01", new Nearby.Point(37.97798, 23.72572)))),
-            new Zone(103, "Λαδάδικα", "Κατούνη", "Thessaloniki", new Nearby.Point(40.63548, 22.93659),
+                    ATHENS_HOURS, List.of("Maximum stay: 1 hour", "Passenger cars only"),
+                    List.of(new Spot(1003, "M-01", new Nearby.Point(37.97798, 23.72572)))),
+            new Zone(103, "Ladadika", "Katouni", "Thessaloniki", new Nearby.Point(40.63548, 22.93659),
                     List.of(new Nearby.Point(40.63535, 22.93635), new Nearby.Point(40.63548, 22.93659),
                             new Nearby.Point(40.63560, 22.93680)),
-                    THESSALONIKI_HOURS, List.of("Μέγιστη παραμονή 2 ώρες", "ΙΧ επιβατικά"),
-                    List.of(new Spot(1004, "Λ-01", new Nearby.Point(40.63544, 22.93652)),
-                            new Spot(1005, "Λ-02", new Nearby.Point(40.63553, 22.93666))))
+                    THESSALONIKI_HOURS, List.of("Maximum stay: 2 hours", "Passenger cars only"),
+                    List.of(new Spot(1004, "L-01", new Nearby.Point(40.63544, 22.93652)),
+                            new Spot(1005, "L-02", new Nearby.Point(40.63553, 22.93666))))
     );
 
     List<Zone> zones() { return ZONES; }

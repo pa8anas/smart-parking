@@ -61,8 +61,8 @@ class OccupancyIntegrationTest {
         when(catalog.spaces(1)).thenReturn(List.of(1L,2L));
         when(catalog.space(1)).thenReturn(Optional.of(new ParkingCatalog.Space(1,1,"A-01")));
         when(catalog.space(2)).thenReturn(Optional.of(new ParkingCatalog.Space(2,1,"A-02")));
-        when(catalog.streetSpace(1001)).thenReturn(Optional.of(new ParkingCatalog.Space(1001,101,"Σ-01")));
-        when(catalog.streetSpace(1002)).thenReturn(Optional.of(new ParkingCatalog.Space(1002,101,"Σ-02")));
+        when(catalog.streetSpace(1001)).thenReturn(Optional.of(new ParkingCatalog.Space(1001,101,"S-01")));
+        when(catalog.streetSpace(1002)).thenReturn(Optional.of(new ParkingCatalog.Space(1002,101,"S-02")));
         http = RestClient.create("http://localhost:" + port);
         jdbc.update("DELETE FROM occupancy_events");
         await(() -> "UP".equals(subscriber.health().getStatus().getCode()));
