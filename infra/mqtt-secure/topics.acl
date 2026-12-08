@@ -1,0 +1,11 @@
+user occupancy-reader
+topic read smart-parking/v1/spaces/+/occupancy
+
+user parking-simulator
+topic write smart-parking/v1/spaces/1/occupancy
+topic write smart-parking/v1/spaces/2/occupancy
+topic write smart-parking/v1/spaces/3/occupancy
+topic write smart-parking/v1/spaces/1001/occupancy
+
+user broker-health
+topic write health/broker

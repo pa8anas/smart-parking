@@ -1,0 +1,30 @@
+# Local configuration and generated output
+.env
+.env.*
+!.env.example
+target/
+*.log
+*.db
+*.sqlite
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Editor settings
+.idea/
+.vscode/
+*.iml
+
+# Local coursework, business material and raw captures
+/hci-submission/
+/startup-feasibility/
+/startup-launch/
+/screenshots-test/
+/infra/keycloak/
+/screenshots/*
+!/screenshots/geo-search/
+/screenshots/geo-search/*
+!/screenshots/geo-search/01-destination.png
+!/screenshots/geo-search/03-confirmed.png
+!/screenshots/geo-search/04-conflict.png

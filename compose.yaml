@@ -1,0 +1,216 @@
+name: smart-parking
+
+services:
+  recommendation-service:
+    build:
+      context: ./recommendation-service/target
+      dockerfile: ../../Dockerfile
+    environment:
+      SERVER_PORT: 8087
+      HEALTH_PATH: /actuator/health
+      PARKING_SERVICE_URL: http://parking-service:8081
+      BOOKING_SERVICE_URL: http://booking-service:8082
+      OCCUPANCY_SERVICE_URL: http://occupancy-service:8084
+      OSRM_BASE_URL: ${OSRM_BASE_URL:-}
+    ports:
+      - "127.0.0.1:8087:8087"
+    depends_on:
+      parking-service:
+        condition: service_healthy
+      booking-service:
+        condition: service_healthy
+      occupancy-service:
+        condition: service_started
+
+  payment-service:
+    build:
+      context: ./payment-service/target
+      dockerfile: ../../Dockerfile
+    environment:
+      SERVER_PORT: 8086
+      HEALTH_PATH: /actuator/health
+      AUTH_SERVICE_URL: http://auth-service:8083
+      BOOKING_SERVICE_URL: http://booking-service:8082
+      SPRING_DATASOURCE_URL: jdbc:postgresql://payment-postgres:5432/payments
+      SPRING_DATASOURCE_USERNAME: payment
+      SPRING_DATASOURCE_PASSWORD: ${PAYMENT_DB_PASSWORD:?Set PAYMENT_DB_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:8086:8086"
+    depends_on:
+      payment-postgres:
+        condition: service_healthy
+      auth-service:
+        condition: service_healthy
+
+  payment-postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: payments
+      POSTGRES_USER: payment
+      POSTGRES_PASSWORD: ${PAYMENT_DB_PASSWORD:?Set PAYMENT_DB_PASSWORD in .env}
+    volumes:
+      - payment-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U payment -d payments"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  occupancy-service:
+    build:
+      context: ./occupancy-service/target
+      dockerfile: ../../Dockerfile
+    environment:
+      SERVER_PORT: 8084
+      HEALTH_PATH: /actuator/health
+      SPRING_DATASOURCE_URL: jdbc:postgresql://occupancy-postgres:5432/occupancy
+      SPRING_DATASOURCE_USERNAME: occupancy
+      SPRING_DATASOURCE_PASSWORD: ${OCCUPANCY_DB_PASSWORD:?Set OCCUPANCY_DB_PASSWORD in .env}
+      MQTT_BROKER_URL: tcp://mosquitto:1883
+      PARKING_SERVICE_URL: http://parking-service:8081
+    ports:
+      - "127.0.0.1:8084:8084"
+    depends_on:
+      occupancy-postgres:
+        condition: service_healthy
+      mosquitto:
+        condition: service_healthy
+      parking-service:
+        condition: service_healthy
+
+  occupancy-postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: occupancy
+      POSTGRES_USER: occupancy
+      POSTGRES_PASSWORD: ${OCCUPANCY_DB_PASSWORD:?Set OCCUPANCY_DB_PASSWORD in .env}
+    volumes:
+      - occupancy-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U occupancy -d occupancy"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  forecast-service:
+    build:
+      context: ./forecast-service/target
+      dockerfile: ../../Dockerfile
+    environment:
+      SERVER_PORT: 8085
+      HEALTH_PATH: /actuator/health
+    ports:
+      - "127.0.0.1:8085:8085"
+
+  auth-service:
+    build:
+      context: ./auth-service/target
+      dockerfile: ../../Dockerfile
+    environment:
+      SERVER_PORT: 8083
+      HEALTH_PATH: /actuator/health
+      AUTH_DB_URL: jdbc:postgresql://auth-postgres:5432/smart_parking_auth
+      AUTH_DB_USERNAME: auth
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD:?Set AUTH_DB_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:8083:8083"
+    depends_on:
+      auth-postgres:
+        condition: service_healthy
+
+
+  parking-service:
+    build:
+      context: ./parking-service/target
+      dockerfile: ../../Dockerfile
+    environment:
+      SERVER_PORT: 8081
+      HEALTH_PATH: /api/parkings
+      OCCUPANCY_SERVICE_URL: http://occupancy-service:8084
+    ports:
+      - "127.0.0.1:8081:8081"
+
+  booking-service:
+    build:
+      context: ./backend/target
+      dockerfile: ../../Dockerfile
+    environment:
+      SERVER_PORT: 8082
+      PAYMENT_SERVICE_URL: http://payment-service:8086
+      BOOKING_HOLD_DURATION: ${BOOKING_HOLD_DURATION:-PT5M}
+      HEALTH_PATH: /actuator/health
+      AUTH_SERVICE_URL: http://auth-service:8083
+      PARKING_SERVICE_URL: http://parking-service:8081
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/smart_parking
+      PARKING_DB_PASSWORD: ${PARKING_DB_PASSWORD:?Set PARKING_DB_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:8082:8082"
+    depends_on:
+      payment-service:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      parking-service:
+        condition: service_healthy
+      auth-service:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: smart_parking
+      POSTGRES_USER: parking
+      POSTGRES_PASSWORD: ${PARKING_DB_PASSWORD:?Set PARKING_DB_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U parking -d smart_parking"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  auth-postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: smart_parking_auth
+      POSTGRES_USER: auth
+      POSTGRES_PASSWORD: ${AUTH_DB_PASSWORD:?Set AUTH_DB_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - auth-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U auth -d smart_parking_auth"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  mosquitto:
+    image: eclipse-mosquitto:latest
+    ports:
+      - "127.0.0.1:1883:1883"
+    volumes:
+      - ./mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - mqtt-data:/mosquitto/data
+    healthcheck:
+      test: ["CMD", "mosquitto_pub", "-h", "127.0.0.1", "-t", "health/broker", "-n", "-q", "1"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  grafana:
+    image: grafana/grafana:13.3.1
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+
+volumes:
+  payment-postgres-data:
+  occupancy-postgres-data:
+  mqtt-data:
+  postgres-data:
+  auth-postgres-data:
+  grafana-data:

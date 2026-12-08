@@ -1,0 +1,32 @@
+[
+  {
+    "timestamp": "2026-01-12T06:30:00Z",
+    "occupancyRate": 0.0,
+    "predictedRate": 0.047237906605005264
+  },
+  {
+    "timestamp": "2026-01-17T18:00:00Z",
+    "occupancyRate": 1.0,
+    "predictedRate": 0.9242631196975708
+  },
+  {
+    "timestamp": "2026-07-01T10:30:00Z",
+    "occupancyRate": 0.5,
+    "predictedRate": 0.5008148550987244
+  },
+  {
+    "timestamp": "2026-10-25T00:30:00Z",
+    "occupancyRate": 0.3333333333333333,
+    "predictedRate": 0.336816668510437
+  },
+  {
+    "timestamp": "2026-10-25T01:30:00Z",
+    "occupancyRate": 0.6666666666666666,
+    "predictedRate": 0.6705850958824158
+  },
+  {
+    "timestamp": "2026-11-23T23:45:31Z",
+    "occupancyRate": 0.95,
+    "predictedRate": 0.9268553853034973
+  }
+]

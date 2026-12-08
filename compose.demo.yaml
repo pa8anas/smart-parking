@@ -1,0 +1,34 @@
+services:
+  recommendation-service:
+    ports: !override
+      - "127.0.0.1::8087"
+  payment-service:
+    ports: !override
+      - "127.0.0.1::8086"
+  auth-service:
+    ports: !override
+      - "127.0.0.1::8083"
+  booking-service:
+    ports: !override
+      - "127.0.0.1::8082"
+  parking-service:
+    ports: !override
+      - "127.0.0.1::8081"
+  occupancy-service:
+    ports: !override
+      - "127.0.0.1::8084"
+  forecast-service:
+    ports: !override
+      - "127.0.0.1::8085"
+  postgres:
+    ports: !override
+      - "127.0.0.1::5432"
+  auth-postgres:
+    ports: !override
+      - "127.0.0.1::5432"
+  mosquitto:
+    ports: !override
+      - "127.0.0.1::1883"
+  grafana:
+    ports: !override
+      - "127.0.0.1::3000"

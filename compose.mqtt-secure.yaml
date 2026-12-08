@@ -1,0 +1,48 @@
+services:
+  mosquitto:
+    # Official image, Mosquitto 2.1.4.
+    image: eclipse-mosquitto@sha256:fa12172a051310efe5bcb7a6a11b77bd5faacb82cbacd7742aa758bf024fd8e4
+    ports: !reset []
+    tmpfs:
+      - /mosquitto-private:mode=0700
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        chown mosquitto:mosquitto /mosquitto-private
+        install -m 0600 -o mosquitto -g mosquitto /run/secrets/mqtt-passwords /mosquitto-private/passwords
+        install -m 0600 -o mosquitto -g mosquitto /mosquitto/config/topics.acl /mosquitto-private/topics.acl
+        exec mosquitto -c /mosquitto/config/mosquitto.conf
+    command: []
+    volumes: !override
+      - ./infra/mqtt-secure/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./infra/mqtt-secure/topics.acl:/mosquitto/config/topics.acl:ro
+    secrets:
+      - mqtt-passwords
+      - mqtt-health-config
+    healthcheck:
+      test: ["CMD", "mosquitto_pub", "-o", "/run/secrets/mqtt-health-config", "-h", "127.0.0.1", "-V", "mqttv5", "-t", "health/broker", "-n", "-q", "1"]
+  occupancy-service:
+    environment:
+      MQTT_USERNAME: occupancy-reader
+      SPRING_CONFIG_IMPORT: "configtree:/run/secrets/"
+    secrets:
+      - source: mqtt-subscriber-password
+        target: mqtt.password
+  mqtt-simulator:
+    image: eclipse-mosquitto@sha256:fa12172a051310efe5bcb7a6a11b77bd5faacb82cbacd7742aa758bf024fd8e4
+    profiles: ["mqtt-secure"]
+    entrypoint: ["/bin/true"]
+    command: []
+    secrets:
+      - mqtt-simulator-config
+
+secrets:
+  mqtt-passwords:
+    file: ${MQTT_SECURE_DIR:?Run scripts/init-mqtt-secure.ps1 first}/passwords
+  mqtt-health-config:
+    file: ${MQTT_SECURE_DIR:?Run scripts/init-mqtt-secure.ps1 first}/health.conf
+  mqtt-subscriber-password:
+    file: ${MQTT_SECURE_DIR:?Run scripts/init-mqtt-secure.ps1 first}/subscriber.password
+  mqtt-simulator-config:
+    file: ${MQTT_SECURE_DIR:?Run scripts/init-mqtt-secure.ps1 first}/simulator.conf
